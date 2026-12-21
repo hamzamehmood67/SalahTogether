@@ -138,18 +138,22 @@ export default function Privacy() {
         </li>
         <li>Leave any circle from its settings (the ⋯ on Circles).</li>
         <li>
+          Download a copy of your settings, prayer records and circles from
+          Settings → Download my data.
+        </li>
+        <li>
           Delete your account from Settings → Delete account. See{" "}
           <a href="/delete-account">how account deletion works</a>.
         </li>
       </ul>
       <h2>Your rights</h2>
       <p>
-        You can ask us for a copy of your data (including an export of your
-        prayer records), to correct it, or to delete it. Email{" "}
-        <a href={"mailto:" + CONTACT_EMAIL}>{CONTACT_EMAIL}</a> from the address
-        you use with Saff and we will reply within 30 days. Depending on where
-        you live, you may also object to or limit how we use your data, and you
-        can complain to your local data protection authority.
+        You can download your own data at any time from Settings → Download my
+        data. You can also ask us for a copy of your data, to correct it, or to
+        delete it. Email <a href={"mailto:" + CONTACT_EMAIL}>{CONTACT_EMAIL}</a>{" "}
+        from the address you use with Saff and we will reply within 30 days.
+        Depending on where you live, you may also object to or limit how we use
+        your data, and you can complain to your local data protection authority.
       </p>
       <h2>Children</h2>
       <p>

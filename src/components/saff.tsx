@@ -38,6 +38,9 @@ import {
   ArrowLeft,
   RotateCcw,
   Search,
+  Download,
+  Share as ShareIcon,
+  SquarePlus,
 } from "lucide-react";
 import { useSaff } from "@/lib/use-saff";
 import {
@@ -80,7 +83,19 @@ import {
   disablePush,
   NotificationsDeclined,
 } from "@/lib/push";
+import {
+  installMode,
+  promptInstall,
+  serverInstallMode,
+  subscribeInstall,
+} from "@/lib/install";
 import { friendlyError, UserError } from "@/lib/errors";
+import {
+  buildExport,
+  downloadFile,
+  exportFileName,
+  recordsCsv,
+} from "@/lib/export";
 import TodayReference from "./reference/today";
 import CircleReference from "./reference/circle";
 import CirclesPage from "./circles-page";
@@ -468,6 +483,13 @@ function CityPicker({
 export default function Saff() {
   const app = useSaff();
   const online = useOnline();
+  // Settings' Install Saff entry: the browser's prompt, or the iPhone steps.
+  const install = useSyncExternalStore(
+    subscribeInstall,
+    installMode,
+    serverInstallMode,
+  );
+  const [installHelp, setInstallHelp] = useState(false);
   const { settings, records, circles, ready, welcome, userId } = app;
   const [tab, setTab] = useState<Tab>("today"),
     [sheet, setSheet] = useState<
@@ -836,6 +858,28 @@ export default function Saff() {
       notify(friendlyError(e, { online: navigator.onLine }));
     } finally {
       setPending(false);
+    }
+  }
+  // Settings → Download my data: your own data only, saved on this device.
+  function downloadData(kind: "json" | "csv") {
+    try {
+      if (!userId) throw new UserError("Please sign in to continue.");
+      const name = exportFileName(settings.timezone, kind);
+      if (kind === "csv")
+        downloadFile(name, recordsCsv(records), "text/csv;charset=utf-8");
+      else
+        downloadFile(
+          name,
+          JSON.stringify(
+            buildExport({ userId, settings, records, circles }),
+            null,
+            2,
+          ),
+          "application/json",
+        );
+      notify("Your data is downloading.");
+    } catch (e) {
+      notify(friendlyError(e));
     }
   }
   async function toggle(prayer: Prayer, day = today) {
@@ -2401,12 +2445,8 @@ export default function Saff() {
                     <BellOff size={16} />
                     Turn off notifications on this device
                   </button>
-                ) : devicePush === "install" ? (
-                  <p className="fine-print">
-                    Add Saff to your Home Screen to get reminders on this
-                    device. In Safari, tap Share, then Add to Home Screen.
-                  </p>
-                ) : devicePush === "blocked" ? (
+                ) : devicePush === "install" ? null : devicePush ===
+                  "blocked" ? (
                   <p className="fine-print">
                     Notifications are blocked for Saff in this browser. Allow
                     them in your browser’s site settings to get reminders here.
@@ -2429,6 +2469,43 @@ export default function Saff() {
                     Enable notifications on this device
                   </button>
                 )}
+                {install && (
+                  <div className="install-entry">
+                    <button
+                      type="button"
+                      className="secondary full"
+                      aria-expanded={
+                        install === "ios" ? installHelp : undefined
+                      }
+                      onClick={() =>
+                        install === "ios"
+                          ? setInstallHelp((shown) => !shown)
+                          : run(async () => {
+                              if ((await promptInstall()) === "accepted")
+                                notify("Saff is being added to this device.");
+                            })
+                      }
+                    >
+                      <SquarePlus size={16} />
+                      Install Saff
+                    </button>
+                    {install === "ios" && installHelp && (
+                      <ol className="install-steps">
+                        <li>
+                          Tap <ShareIcon size={14} aria-hidden="true" /> Share
+                          in Safari’s toolbar
+                        </li>
+                        <li>Choose Add to Home Screen, then Add</li>
+                        <li>Open Saff from your Home Screen</li>
+                      </ol>
+                    )}
+                    <p className="fine-print">
+                      {devicePush === "install"
+                        ? "Reminders on iPhone and iPad work once Saff is on your Home Screen."
+                        : "Open Saff like an app, straight from your home screen."}
+                    </p>
+                  </div>
+                )}
                 <button className="primary full" disabled={pending}>
                   Save preferences{" "}
                   {pending ? (
@@ -2437,6 +2514,25 @@ export default function Saff() {
                     <Check size={16} />
                   )}
                 </button>
+                {userId && (
+                  <div className="data-export">
+                    <button
+                      type="button"
+                      className="text-button"
+                      onClick={() => downloadData("json")}
+                    >
+                      <Download size={16} />
+                      Download my data
+                    </button>
+                    <button
+                      type="button"
+                      className="text-button"
+                      onClick={() => downloadData("csv")}
+                    >
+                      Prayer records as CSV
+                    </button>
+                  </div>
+                )}
                 {supabase && (
                   <button
                     type="button"
