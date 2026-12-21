@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import {
   PRAYERS,
   DEFAULT_SETTINGS,
@@ -24,6 +24,9 @@ import {
   clockDiffers,
   methodLabel,
   timeLabel,
+  hijriDate,
+  qiblaBearing,
+  compassPoint,
 } from "../src/lib/domain";
 const full = (day: string): RecordItem[] =>
   PRAYERS.map((prayer) => ({ date: day, prayer }));
@@ -383,4 +386,61 @@ describe("prayer times across DST and high latitudes", () => {
       );
     },
   );
+});
+describe("Hijri date", () => {
+  it("follows the Umm al-Qura calendar for known days", () => {
+    expect(hijriDate("2026-02-18")).toBe("1 Ramadan 1447");
+    expect(hijriDate("2026-03-20")).toBe("1 Shawwal 1447");
+    expect(hijriDate("2026-05-27")).toBe("10 Dhu al-Hijjah 1447");
+    expect(hijriDate("2026-06-16")).toBe("1 Muharram 1448");
+    expect(hijriDate("2026-09-29")).toBe("18 Rabiʿ al-Thani 1448");
+  });
+  it("depends only on the civil day, whatever the machine's timezone", () => {
+    expect(
+      hijriDate(dateKey(new Date("2026-09-29T20:30:00Z"), "Asia/Karachi")),
+    ).toBe("19 Rabiʿ al-Thani 1448");
+    expect(
+      hijriDate(dateKey(new Date("2026-09-29T20:30:00Z"), "America/New_York")),
+    ).toBe("18 Rabiʿ al-Thani 1448");
+  });
+  it("is empty where Intl has no Islamic calendar", async () => {
+    const Real = Intl.DateTimeFormat;
+    vi.resetModules();
+    const spy = vi
+      .spyOn(Intl, "DateTimeFormat")
+      .mockImplementation(
+        ((locale: string, options: object) =>
+          new Real(
+            String(locale).replace(/-u-ca-[a-z-]+$/, ""),
+            options,
+          )) as never,
+      );
+    try {
+      const fresh = await import("../src/lib/domain");
+      expect(fresh.hijriDate("2026-09-29")).toBe("");
+    } finally {
+      spy.mockRestore();
+      vi.resetModules();
+    }
+  });
+});
+describe("Qibla", () => {
+  // Published great-circle bearings to the Kaaba, degrees from true north.
+  it.each([
+    ["Lahore", 31.5204, 74.3587, 260.4],
+    ["London", 51.5074, -0.1278, 119.0],
+    ["New York", 40.7128, -74.006, 58.5],
+    ["Jakarta", -6.2088, 106.8456, 295.1],
+  ])("points the right way from %s", (_, latitude, longitude, expected) => {
+    expect(
+      Math.abs(qiblaBearing({ latitude, longitude }) - expected),
+    ).toBeLessThan(1);
+  });
+  it("names the nearest compass point", () => {
+    expect(compassPoint(260.4)).toBe("west");
+    expect(compassPoint(119)).toBe("southeast");
+    expect(compassPoint(58.5)).toBe("northeast");
+    expect(compassPoint(359)).toBe("north");
+    expect(compassPoint(-10)).toBe("north");
+  });
 });
