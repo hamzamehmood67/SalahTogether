@@ -70,6 +70,12 @@ export async function mockSupabase(
     emailLimit: options.emailLimit ?? false,
     otpRequests: 0,
     pushRegistered: false,
+    // Set by tests: make set_prayer or register_push_subscription fail like a
+    // dropped connection ("network") or a server fault ("technical"),
+    // and hold set_prayer answers back for prayerDelay ms.
+    failPrayer: null as null | "network" | "technical",
+    failPush: null as null | "network" | "technical",
+    prayerDelay: 0,
     deleted: false,
   };
   if (!options.notifyPrompt)
@@ -116,6 +122,28 @@ export async function mockSupabase(
     const method = url.pathname.split("/").pop();
     const payload = route.request().postDataJSON() || {};
     let result: unknown = null;
+    const failure =
+      method === "set_prayer"
+        ? state.failPrayer
+        : method === "register_push_subscription"
+          ? state.failPush
+          : null;
+    if (failure === "network") {
+      await route.abort("internetdisconnected");
+      return;
+    }
+    if (failure === "technical") {
+      await route.fulfill({
+        status: 403,
+        json: {
+          code: "42501",
+          message: "permission denied for table prayer_records",
+        },
+      });
+      return;
+    }
+    if (method === "set_prayer" && state.prayerDelay)
+      await new Promise((resolve) => setTimeout(resolve, state.prayerDelay));
     if (url.pathname.includes("/auth/v1/")) {
       if (method === "otp") state.otpRequests++;
       if (method === "otp" && state.emailLimit) {
@@ -211,7 +239,7 @@ export async function mockSupabase(
       ) {
         await route.fulfill({
           status: 400,
-          json: { message: "Choose male or female" },
+          json: { code: "P0001", message: "Choose male or female" },
         });
         return;
       }
@@ -268,7 +296,10 @@ export async function mockSupabase(
       if (circle.owner !== id) {
         await route.fulfill({
           status: 400,
-          json: { message: "Only the circle admin can change who invites" },
+          json: {
+            code: "P0001",
+            message: "Only the circle admin can change who invites",
+          },
         });
         return;
       }
@@ -280,6 +311,8 @@ export async function mockSupabase(
           circle.code = "ROTATED1";
         circle.membersCanInvite = payload.p_allowed;
       }
+    } else if (method === "leave_circle") {
+      state.circles = state.circles.filter((c) => c.id !== payload.p_circle);
     } else if (method === "set_circle_goal") {
       state.circles.find((c) => c.id === payload.p_circle)!.goal =
         payload.p_goal;
