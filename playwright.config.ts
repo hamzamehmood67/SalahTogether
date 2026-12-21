@@ -8,6 +8,9 @@ export default defineConfig({
     channel: "chrome",
     headless: true,
     viewport: { width: 390, height: 844 },
+    // The fixture account prays in Lahore; pin the browser's clock there so
+    // runs match on any machine (tests that travel override it).
+    timezoneId: "Asia/Karachi",
   },
   webServer: {
     command: `npm run dev -- --port ${E2E_PORT}`,
