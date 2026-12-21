@@ -2037,6 +2037,18 @@ small {
   font-size: 11px;
   margin: 15px 5px 0;
 }
+/* Settings → Download my data, with the records-only CSV beside it. */
+.data-export {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  column-gap: 22px;
+  margin-top: 8px;
+}
+.data-export .text-button + .text-button {
+  color: var(--muted);
+}
 .sheet .fine-print {
   color: var(--muted);
   font-size: 10px;

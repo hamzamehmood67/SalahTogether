@@ -38,6 +38,7 @@ import {
   ArrowLeft,
   RotateCcw,
   Search,
+  Download,
 } from "lucide-react";
 import { useSaff } from "@/lib/use-saff";
 import {
@@ -81,6 +82,12 @@ import {
   NotificationsDeclined,
 } from "@/lib/push";
 import { friendlyError, UserError } from "@/lib/errors";
+import {
+  buildExport,
+  downloadFile,
+  exportFileName,
+  recordsCsv,
+} from "@/lib/export";
 import TodayReference from "./reference/today";
 import CircleReference from "./reference/circle";
 import CirclesPage from "./circles-page";
@@ -836,6 +843,28 @@ export default function Saff() {
       notify(friendlyError(e, { online: navigator.onLine }));
     } finally {
       setPending(false);
+    }
+  }
+  // Settings → Download my data: your own data only, saved on this device.
+  function downloadData(kind: "json" | "csv") {
+    try {
+      if (!userId) throw new UserError("Please sign in to continue.");
+      const name = exportFileName(settings.timezone, kind);
+      if (kind === "csv")
+        downloadFile(name, recordsCsv(records), "text/csv;charset=utf-8");
+      else
+        downloadFile(
+          name,
+          JSON.stringify(
+            buildExport({ userId, settings, records, circles }),
+            null,
+            2,
+          ),
+          "application/json",
+        );
+      notify("Your data is downloading.");
+    } catch (e) {
+      notify(friendlyError(e));
     }
   }
   async function toggle(prayer: Prayer, day = today) {
@@ -2437,6 +2466,25 @@ export default function Saff() {
                     <Check size={16} />
                   )}
                 </button>
+                {userId && (
+                  <div className="data-export">
+                    <button
+                      type="button"
+                      className="text-button"
+                      onClick={() => downloadData("json")}
+                    >
+                      <Download size={16} />
+                      Download my data
+                    </button>
+                    <button
+                      type="button"
+                      className="text-button"
+                      onClick={() => downloadData("csv")}
+                    >
+                      Prayer records as CSV
+                    </button>
+                  </div>
+                )}
                 {supabase && (
                   <button
                     type="button"
