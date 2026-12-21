@@ -595,3 +595,88 @@ it("stores only known settings keys, trimmed and checked", async () => {
       db.query("select public.save_settings($1)", [{ ...settings, ...change }]),
     ).rejects.toThrow(message);
 });
+it("expires exhausted reminder jobs, cleans up old rows, and lets one worker run at a time", async () => {
+  await db.exec(`reset role;
+    insert into public.notification_jobs(user_id,date,prayer,kind,due_at,status,attempts,claimed_at) values
+      ('${a}',current_date-1,'fajr','scheduled',now()-interval '10 minutes','processing',3,now()-interval '6 minutes'),
+      ('${a}',current_date-1,'dhuhr','scheduled',now()-interval '10 minutes','processing',3,now()-interval '1 minute'),
+      ('${a}',current_date-1,'asr','scheduled',now()-interval '1 minute','pending',0,null),
+      ('${a}',current_date-20,'fajr','scheduled',now()-interval '20 days','sent',1,null),
+      ('${a}',current_date-10,'fajr','scheduled',now()-interval '10 days','sent',1,null);
+    insert into public.prayer_schedule(user_id,date,prayer,starts_at,remind_at) values
+      ('${a}',current_date-5,'fajr',now()-interval '5 days',now()-interval '5 days'),
+      ('${a}',current_date-2,'fajr',now()-interval '2 days',now()-interval '2 days');
+    set role service_role;`);
+  const status = async (date: string, prayer: string) =>
+    (
+      await db.query<{ status: string; last_error: string | null }>(
+        `select status,last_error from public.notification_jobs where user_id='${a}' and date=${date} and prayer='${prayer}'`,
+      )
+    ).rows[0];
+  const claimed = (
+    await db.query<{ prayer: string; attempts: number }>(
+      `select prayer,attempts from public.claim_notification_jobs() where user_id='${a}' and date=current_date-1`,
+    )
+  ).rows;
+  // Only the fresh job is claimed; the one whose third attempt crashed is given up once its lease runs out.
+  expect(claimed).toEqual([{ prayer: "asr", attempts: 1 }]);
+  expect(await status("current_date-1", "fajr")).toEqual({
+    status: "expired",
+    last_error: "Gave up after 3 attempts",
+  });
+  expect((await status("current_date-1", "dhuhr")).status).toBe("processing");
+
+  const cleaned = (
+    await db.query<{ c: { schedule: number; jobs: number } }>(
+      "select public.cleanup_notifications() c",
+    )
+  ).rows[0].c;
+  expect(cleaned).toEqual({ schedule: 1, jobs: 1 });
+  expect(
+    (
+      await db.query<{ date: string }>(
+        `select date::text from public.prayer_schedule where user_id='${a}' and date<current_date order by date`,
+      )
+    ).rows.map((r) => r.date),
+  ).toHaveLength(1);
+  expect(await status("current_date-20", "fajr")).toBeUndefined();
+  expect((await status("current_date-10", "fajr")).status).toBe("sent");
+
+  const lease = async () =>
+    (await db.query<{ ok: boolean }>("select public.try_worker_lease(50) ok"))
+      .rows[0].ok;
+  expect(await lease()).toBe(true);
+  expect(await lease()).toBe(false);
+  await db.exec(
+    "update public.worker_leases set expires_at=now()-interval '1 second'",
+  );
+  expect(await lease()).toBe(true);
+  await expect(db.query("select public.try_worker_lease(0)")).rejects.toThrow(
+    /1 to 600/,
+  );
+
+  for (const role of ["anon", "authenticated"]) {
+    await db.exec(`reset role;set role ${role};`);
+    for (const call of [
+      "select public.try_worker_lease(50)",
+      "select public.cleanup_notifications()",
+      "select * from public.claim_notification_jobs()",
+      "select * from public.worker_leases",
+    ])
+      await expect(db.query(call)).rejects.toThrow(/permission/);
+  }
+  await db.exec("reset role;");
+  const indexes = (
+    await db.query<{ indexname: string }>(
+      "select indexname from pg_indexes where schemaname='public'",
+    )
+  ).rows.map((r) => r.indexname);
+  for (const name of [
+    "push_subscriptions_user_idx",
+    "notification_jobs_sender_idx",
+    "notification_jobs_date_idx",
+    "prayer_schedule_date_idx",
+    "circles_owner_idx",
+  ])
+    expect(indexes).toContain(name);
+});
