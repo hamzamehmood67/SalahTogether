@@ -27,15 +27,13 @@ where proname in ('new_invite_code', 'try_worker_lease', 'cleanup_notifications'
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | unchanged                                                                                         |
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY`         | **unchanged** (changing it breaks every existing push subscription)                               |
 | `NEXT_PUBLIC_SITE_URL`                 | `https://saff.aixeltech.com`                                                                      |
-| `NEXT_PUBLIC_CONTACT_EMAIL`            | `hello@aixeltech.com`                                                                             |
 | `SUPABASE_SERVICE_ROLE_KEY`            | unchanged                                                                                         |
 | `VAPID_PRIVATE_KEY`                    | unchanged                                                                                         |
-| `VAPID_SUBJECT`                        | `mailto:hello@aixeltech.com`                                                                      |
 | `CRON_SECRET`                          | a long random value (`openssl rand -hex 32`); the same value goes in the Supabase Vault in step 6 |
 
 Then **Redeploy** the latest production deployment, because `NEXT_PUBLIC_*` values are built into the app.
 
-No personal address should appear anywhere: if `NEXT_PUBLIC_CONTACT_EMAIL` or `VAPID_SUBJECT` currently hold a personal Gmail, replace them (the live Privacy, Terms and account deletion pages show `NEXT_PUBLIC_CONTACT_EMAIL`).
+`NEXT_PUBLIC_CONTACT_EMAIL` and `VAPID_SUBJECT` are no longer read: the app always shows and uses `hello@aixeltech.com`. Delete both from Vercel so a personal address isn't left in the project settings.
 
 ### 3. Domain (Vercel → Project → Settings → Domains, plus your DNS provider)
 
