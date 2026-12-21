@@ -29,7 +29,7 @@ Open http://localhost:3000. Visitors see the welcome screen and sign in with a c
    The app accepts the code in the sign-in sheet; the link still works. Codes from an installed phone app and from Android must be typed, because a link opens in the default browser. The code and link are used up together, and some mail scanners open links before the person does; a link that has expired or was already used brings the app up with an explanation and the sign-in sheet open, ready to send a new code.
 
 5. **Set up email delivery.** Supabase's default sender only delivers to project-team email addresses and has restrictive test limits. Configure custom SMTP under Authentication before inviting family/friends. This is required for external users, even during an MVP pilot. Use your SMTP provider's verified sender, host, port, username, and password. Templates kept at the SMTP provider (Resend, for example) are not used: Supabase fills in the templates from step 4 and only hands the finished email to SMTP. Under Authentication → Rate Limits, raise the hourly email limit, which starts low, before a group signs up together; when it is reached the app tells people to try again in a few minutes. [Official SMTP guide](https://supabase.com/docs/guides/auth/auth-smtp) · [Email-link sign-in](https://supabase.com/docs/guides/auth/auth-email-passwordless) · [Redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls).
-6. **Restart and sign in.** Restart `npm run dev`, choose **Continue individually**, enter your email, and type the code from the email (or open its link). A first-run sheet asks for your name and location; the defaults are Lahore, Karachi calculation method, and Hanafi Asr. Record a prayer, reload, and confirm it remains. Then create a circle, open its **⋯ → Invite to …** on the Circles tab, and open the invite link from a second account to verify sharing.
+6. **Restart and sign in.** Restart `npm run dev`, choose **Continue individually**, enter your email, and type the code from the email (or open its link). A first-run sheet asks for your name and location. It starts at the main known city in your browser's timezone (or the city whose clock is closest), with the calculation method and Asr most mosques in that region use; **Use my current location** or the city search changes it. Record a prayer, reload, and confirm it remains. Then create a circle, open its **⋯ → Invite to …** on the Circles tab, and open the invite link from a second account to verify sharing.
 7. **Deploy when ready.** Vercel is the primary host (below); `deploy/` holds a self-hosted alternative. Public variables are bundled at build time, so rebuild after changing them. For reminders, complete the setup under “Push and background reminders”.
 
 There is no Supabase seed data to delete. The former sample history existed only in browser storage. If you manually created test users or records in a hosted project, review those separately before deleting anything.
@@ -98,6 +98,29 @@ pg_net gives up after 5 s by default, which would cut a run short; `timeout_mill
 Each run takes a 50-second lease (`try_worker_lease`) so overlapping calls exit early. It first sends jobs that are already due, then pages through every profile by id (1000 at a time), computes today's and tomorrow's times, writes only schedule rows that are missing or changed, and enqueues the reminders due within the next hour, in batches. It then claims due jobs in batches of 100 with recoverable 5-minute leases, looks up the batch's preferences, circle memberships, recorded prayers and devices in a few queries, and sends with at most 16 pushes in flight. It respects current recipient preferences and circle membership, skips recorded prayers and reminders more than 15 minutes stale, retries transient failures up to three attempts, and removes subscriptions the push service reports gone (404/410). A profile that fails is skipped and counted rather than failing the run. New work stops at 45 s; profiles not reached are covered by the next run, which starts at a random point. Finally `cleanup_notifications` deletes schedule rows older than 3 days and jobs older than 14 days. Device delivery is best effort. The same prayer tag collapses duplicate browser notifications. Monitor worker responses and `notification_jobs` (`status`, `attempts`, `last_error`). One run handles tens of thousands of profiles; beyond that, move scheduling into a dedicated queue.
 
 The code runs before `202612210002_worker.sql` is applied: without its functions the worker logs a warning once and runs without the lease and cleanup.
+
+## Prayer times and location
+
+Times come from [`adhan`](https://github.com/batoulapps/adhan-js) for the saved coordinates, calculation method and Asr school. Nearly 100 cities are built in (`CITIES` in `src/lib/domain.ts`), and each takes the method recommended for its timezone (`recommendedMethod`):
+
+| Region                                          | Method                                  | Asr      |
+| ----------------------------------------------- | --------------------------------------- | -------- |
+| Pakistan, India, Bangladesh, Afghanistan, Nepal | University of Islamic Sciences, Karachi | Hanafi   |
+| Sri Lanka, Maldives                             | Karachi                                 | Standard |
+| US and Canada                                   | ISNA (North America)                    | Standard |
+| UK and Ireland                                  | Moonsighting Committee                  | Standard |
+| Saudi Arabia, Yemen, Qatar                      | Umm al-Qura                             | Standard |
+| UAE, Oman                                       | Dubai                                   | Standard |
+| Egypt and the rest of Africa                    | Egyptian General Authority              | Standard |
+| Türkiye                                         | Diyanet                                 | Hanafi   |
+| Central Asia                                    | Muslim World League                     | Hanafi   |
+| Iran                                            | Tehran                                  | Standard |
+| Malaysia, Singapore, Indonesia, Brunei          | Singapore (MUIS)                        | Standard |
+| Europe, Australia, Kuwait and elsewhere         | Muslim World League                     | Standard |
+
+Qatar and Kuwait have their own methods, which `save_settings` does not accept; Umm al-Qura and MWL are the closest. **Use my current location** (setup, Settings, and Today's location sheet) saves the GPS position, the browser's timezone and that timezone's method, and names it "Near <city>" when a known city is within 60 km. No location leaves the device except to your own Supabase project. Settings can still set any method, Asr school, name or coordinates by hand. When the browser's clock is on a different UTC offset than the saved place, Today offers a one-tap update to the device's timezone (once per visit). Above 48° latitude, Fajr and Isha use adhan's recommended high-latitude rule (a seventh of the night), so summer Isha stays before midnight.
+
+Accounts that have not finished setup keep the database default (Lahore, Karachi, Hanafi) until they choose; that default is shared by `DEFAULT_SETTINGS`, the `profiles.settings` column default and the reminder worker.
 
 ## Data and visibility
 

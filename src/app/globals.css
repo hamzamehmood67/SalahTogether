@@ -2018,6 +2018,25 @@ small {
 .city-list > button > svg {
   color: var(--gold);
 }
+/* The city search above the list: the icon sits inside the field. */
+.sheet label.city-search {
+  position: relative;
+  margin: 15px 0 0;
+}
+.sheet label.city-search > svg {
+  position: absolute;
+  left: 14px;
+  top: 15px;
+  color: var(--muted);
+  pointer-events: none;
+}
+.sheet label.city-search input {
+  padding-left: 40px;
+}
+.city-list .city-empty {
+  font-size: 11px;
+  margin: 15px 5px 0;
+}
 .sheet .fine-print {
   color: var(--muted);
   font-size: 10px;
@@ -2062,6 +2081,33 @@ small {
 }
 .toast > span {
   flex: 1;
+}
+/* Today's offer to move prayer times to the device's timezone after travel. */
+.toast.travel-offer {
+  flex-wrap: wrap;
+  max-width: min(440px, calc(100vw - 40px));
+}
+.travel-offer > p {
+  flex: 1;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.travel-offer > div {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  justify-content: flex-end;
+}
+.travel-offer > div > button {
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.travel-offer > div > .update {
+  background: var(--navy);
+  color: var(--cream);
 }
 .toast > button {
   padding: 6px;
