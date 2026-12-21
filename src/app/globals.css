@@ -3075,3 +3075,22 @@ button.member-name {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+/* A quiet notice while the browser is offline; it never blocks taps. */
+.offline-banner {
+  position: fixed;
+  top: calc(10px + env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 140;
+  max-width: calc(100% - 32px);
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: var(--panel);
+  border: 1px solid rgba(245, 185, 66, 0.45);
+  color: var(--cream);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  box-shadow: 0 10px 30px #0006;
+  pointer-events: none;
+}

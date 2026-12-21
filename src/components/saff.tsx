@@ -1,5 +1,11 @@
 "use client";
-import { useEffect, useState, useRef, useMemo } from "react";
+import {
+  useEffect,
+  useState,
+  useRef,
+  useMemo,
+  useSyncExternalStore,
+} from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
   Sunrise,
@@ -259,6 +265,22 @@ function postponeNotify(user: string) {
     /* Without storage the offer simply returns on reload. */
   }
 }
+// The browser's own idea of being online, kept in step with its events.
+function subscribeOnline(update: () => void) {
+  window.addEventListener("online", update);
+  window.addEventListener("offline", update);
+  return () => {
+    window.removeEventListener("online", update);
+    window.removeEventListener("offline", update);
+  };
+}
+function useOnline() {
+  return useSyncExternalStore(
+    subscribeOnline,
+    () => navigator.onLine,
+    () => true,
+  );
+}
 // Each person's character; a sleepy crescent stands in until they choose.
 function characterArt(gender?: Gender | null) {
   return "/avatars/" + (gender || "neutral") + ".svg";
@@ -296,6 +318,7 @@ function CharacterChoice({
 }
 export default function Saff() {
   const app = useSaff();
+  const online = useOnline();
   const { settings, records, circles, ready, welcome, userId } = app;
   const [tab, setTab] = useState<Tab>("today"),
     [sheet, setSheet] = useState<
@@ -455,7 +478,7 @@ export default function Saff() {
       notify(
         error.details?.code === "otp_expired"
           ? "That sign-in link has expired or was already used. Enter your email for a new code."
-          : error.message,
+          : "That sign-in link didn’t work. Enter your email for a new code.",
       );
       open("auth");
     });
@@ -604,7 +627,7 @@ export default function Saff() {
     try {
       await fn();
     } catch (e) {
-      notify((e as Error).message || "Something went wrong. Please try again.");
+      notify(friendlyError(e, { online: navigator.onLine }));
     } finally {
       setPending(false);
     }
@@ -663,7 +686,9 @@ export default function Saff() {
   }
   async function sendCode() {
     if (!supabase)
-      throw new Error("Sign-in is not available until Supabase is configured.");
+      throw new UserError(
+        "Sign-in is temporarily unavailable. Please try again later.",
+      );
     const { error } = await supabase.auth.signInWithOtp({
       email: email.trim(),
       options: { emailRedirectTo: window.location.origin },
@@ -672,13 +697,15 @@ export default function Saff() {
     // Supabase limits how often one address can be sent a code.
     const wait = error.message.match(/after (\d+) seconds?/i);
     if (wait)
-      throw new Error(
+      throw new UserError(
         `Please wait ${wait[1]} seconds before asking for another code. The last one still works.`,
       );
     if (/rate limit/i.test(error.message))
-      throw new Error(
+      throw new UserError(
         "Too many codes were sent just now. Please try again in a few minutes.",
       );
+    if (/email address|invalid format|validate email/i.test(error.message))
+      throw new UserError("Please check your email address and try again.");
     throw error;
   }
   function finishCharacter() {
@@ -1404,10 +1431,15 @@ export default function Saff() {
       run(async () => {
         const text = `My Saff journey: ${selectedBadge.name} — ${Math.min(selectedBadge.have, selectedBadge.need)} of ${selectedBadge.need} ${selectedBadge.unit}.`;
         if (navigator.share)
-          await navigator.share({
-            title: "Saff · " + selectedBadge.name,
-            text,
-          });
+          await navigator
+            .share({
+              title: "Saff · " + selectedBadge.name,
+              text,
+            })
+            .catch((e: Error) => {
+              // Dismissing the share sheet is not an error.
+              if (e.name !== "AbortError") throw e;
+            });
         else {
           await navigator.clipboard.writeText(text);
           notify("Milestone copied. Share your little moment.");
@@ -1466,6 +1498,11 @@ export default function Saff() {
     );
   return (
     <div className="app-shell">
+      {!online && (
+        <div className="offline-banner" role="status">
+          You’re offline. Saff will catch up when you reconnect.
+        </div>
+      )}
       {!welcome && (
         <aside className="sidebar">
           <a
@@ -1804,7 +1841,7 @@ export default function Saff() {
                   e.preventDefault();
                   run(async () => {
                     if (!draft.gender)
-                      throw new Error("Choose male or female.");
+                      throw new UserError("Choose male or female.");
                     await app.saveSettings({ ...draft, onboarded: true });
                     setSheet(null);
                     notify("Assalamu alaikum, " + draft.name.trim() + ".");
@@ -2118,7 +2155,7 @@ export default function Saff() {
                     onClick={() =>
                       run(async () => {
                         if (!userId || !supabase)
-                          throw new Error("Please sign in to continue.");
+                          throw new UserError("Please sign in to continue.");
                         await enablePush(supabase);
                         setDevicePush("on");
                         notify("This device is ready for reminders.");
@@ -2514,8 +2551,7 @@ export default function Saff() {
                 </label>
                 {!supabase && (
                   <p role="alert" className="muted">
-                    Sign-in is not available yet. Connect Supabase using the
-                    setup instructions in README.md, then restart the app.
+                    Sign-in is temporarily unavailable. Please try again later.
                   </p>
                 )}
                 <button
@@ -2550,11 +2586,11 @@ export default function Saff() {
                       type: "email",
                     });
                     if (error)
-                      throw new Error(
-                        /expired|invalid/i.test(error.message)
-                          ? "That code is incorrect or has expired. Check the latest email or send a new code."
-                          : error.message,
-                      );
+                      throw /expired|invalid/i.test(error.message)
+                        ? new UserError(
+                            "That code is incorrect or has expired. Check the latest email or send a new code.",
+                          )
+                        : error;
                   });
                 }}
               >
