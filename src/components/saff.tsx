@@ -57,6 +57,7 @@ import {
 import { isAuthImplicitGrantRedirectError } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
 import { PushState, pushState, enablePush, disablePush } from "@/lib/push";
+import { friendlyError, UserError } from "@/lib/errors";
 import TodayReference from "./reference/today";
 import CircleReference from "./reference/circle";
 import CirclesPage from "./circles-page";
@@ -320,6 +321,8 @@ export default function Saff() {
     [badgeFlip, setBadgeFlip] = useState(0),
     [nudged, setNudged] = useState<Record<string, boolean>>({}),
     [pending, setPending] = useState(false),
+    // Prayers whose tap is still saving ("fajr|2026-09-29"); others stay tappable.
+    [saving, setSaving] = useState<string[]>([]),
     [circleId, setCircleId] = useState(""),
     [badgeId, setBadgeId] = useState("year"),
     [period, setPeriod] = useState<"week" | "month">("week"),
@@ -358,7 +361,8 @@ export default function Saff() {
       reminder: number;
     } | null>(null);
   const invitePrompted = useRef(false),
-    lateCount = useRef(0);
+    lateCount = useRef(0),
+    savingNow = useRef(new Set<string>());
   useEffect(() => {
     setSheet(null);
     setNudged({});
@@ -606,7 +610,7 @@ export default function Saff() {
     }
   }
   async function toggle(prayer: Prayer, day = today) {
-    if (pending) return;
+    if (savingNow.current.has(prayer + "|" + day)) return;
     // Marking a prayer after its time asks first; unmarking never does.
     if (
       !records.some((r) => r.date === day && r.prayer === prayer) &&
@@ -623,7 +627,12 @@ export default function Saff() {
     await record(prayer, day);
   }
   async function record(prayer: Prayer, day: string) {
-    await run(async () => {
+    // A second tap on the same prayer waits; taps on other prayers save alongside.
+    const key = prayer + "|" + day;
+    if (savingNow.current.has(key)) return;
+    savingNow.current.add(key);
+    setSaving([...savingNow.current]);
+    try {
       const added = await app.toggle(prayer, day);
       if (added) {
         setJust(prayer);
@@ -640,7 +649,12 @@ export default function Saff() {
                 : "A small step, kept steadily.")
           : "Prayer unmarked.",
       );
-    });
+    } catch (e) {
+      notify(friendlyError(e, { online: navigator.onLine }));
+    } finally {
+      savingNow.current.delete(key);
+      setSaving([...savingNow.current]);
+    }
   }
   function navigate(next: Tab) {
     setTab(next);
@@ -984,7 +998,7 @@ export default function Saff() {
         done: complete,
         open: !complete && !later,
         later,
-        disabled: pending || later,
+        disabled: later || saving.includes(p + "|" + today),
         pressed: complete,
         status: complete
           ? "Prayed"
