@@ -5,4 +5,4 @@ export const SITE_URL = (
 ).replace(/\/+$/, "");
 export const COMPANY = "Aixel Tech";
 export const CONTACT_EMAIL =
-  process.env.NEXT_PUBLIC_CONTACT_EMAIL || "support@aixeltech.com";
+  process.env.NEXT_PUBLIC_CONTACT_EMAIL || "hello@aixeltech.com";
