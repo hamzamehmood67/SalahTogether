@@ -334,6 +334,12 @@ test("circle admins decide who invites and members see their role", async ({
   // A second circle, joined as a member: invites stay with its admin until allowed.
   await page.getByRole("button", { name: "Join with a code" }).click();
   const join = page.getByRole("dialog", { name: "Join your people" });
+  // New codes are 10 characters; a wrong one keeps the sheet open with the server's message.
+  await join.getByLabel("Invite code").fill("WRONGCODE2");
+  await join.getByRole("button", { name: "Join circle" }).click();
+  await expect(
+    page.getByRole("status").filter({ hasText: "invite code was not found" }),
+  ).toBeVisible();
   await join.getByLabel("Invite code").fill("FRIENDS1");
   await join.getByRole("button", { name: "Join circle" }).click();
   await expect(

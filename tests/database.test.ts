@@ -289,9 +289,14 @@ it("lets only the circle admin decide who can share the invite code", async () =
   await asUser(member);
   expect((await myCircle()).code).toBeNull();
   await asUser(friend);
-  await expect(
-    db.query("select public.join_circle($1)", [first.code]),
-  ).rejects.toThrow(/not found/);
+  // A wrong code comes back as a result, so the failed attempt is kept for the join limit.
+  expect(
+    (
+      await db.query<{ r: any }>("select public.join_circle($1) r", [
+        first.code,
+      ])
+    ).rows[0].r,
+  ).toEqual({ error: "That invite code was not found" });
   await asUser(admin);
   const fresh = (
     await db.query<{ code: string }>(
@@ -299,7 +304,7 @@ it("lets only the circle admin decide who can share the invite code", async () =
       [id],
     )
   ).rows[0].code;
-  expect(fresh).toMatch(/^[0-9A-F]{8}$/);
+  expect(fresh).toMatch(/^[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{10}$/);
   expect(fresh).not.toBe(rotated.code);
   await asUser(friend);
   await db.query("select public.join_circle($1)", [fresh]);
@@ -339,4 +344,254 @@ it("shares each member's chosen character with their circle", async () => {
   expect(Object.fromEntries(members.map((m: any) => [m.id, m.gender]))).toEqual(
     { [girl]: "female", [boy]: null },
   );
+});
+it("issues 10-character invite codes and still accepts existing 8-character ones", async () => {
+  const admin = "c1111111-1111-4111-8111-111111111111",
+    guest = "c2222222-2222-4222-8222-222222222222";
+  await db.exec(
+    `reset role;insert into auth.users(id) values('${admin}'),('${guest}');`,
+  );
+  const codes = (
+    await db.query<{ c: string }>(
+      "select public.new_invite_code() c from generate_series(1,500)",
+    )
+  ).rows.map((r) => r.c);
+  for (const code of codes)
+    expect(code).toMatch(/^[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{10}$/);
+  expect(new Set(codes).size).toBe(codes.length);
+  await asUser(admin);
+  await expect(db.query("select public.new_invite_code()")).rejects.toThrow(
+    /permission/,
+  );
+  const id = (
+    await db.query<{ id: string }>("select public.create_circle('Old link') id")
+  ).rows[0].id;
+  const code = (await db.query<{ d: any }>("select public.get_dashboard() d"))
+    .rows[0].d.circles[0].code;
+  expect(code).toMatch(/^[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{10}$/);
+  // A code shared before this change is still 8 hex characters.
+  await db.exec(
+    `reset role;update public.circle_invites set code='0A1B2C3D' where circle_id='${id}';`,
+  );
+  await asUser(guest);
+  expect(
+    (
+      await db.query<{ r: unknown }>(
+        "select public.join_circle(' 0a1b2c3d ') r",
+      )
+    ).rows[0].r,
+  ).toBeNull();
+  const joined = (await db.query<{ d: any }>("select public.get_dashboard() d"))
+    .rows[0].d.circles;
+  expect(joined.map((c: any) => c.id)).toEqual([id]);
+});
+
+it("blocks joining after 10 wrong codes in 15 minutes", async () => {
+  const guesser = "c3333333-3333-4333-8333-333333333333",
+    admin = "c1111111-1111-4111-8111-111111111111";
+  await db.exec(`reset role;insert into auth.users(id) values('${guesser}');`);
+  await asUser(admin);
+  const id = (
+    await db.query<{ id: string }>("select public.create_circle('Guarded') id")
+  ).rows[0].id;
+  const code = (
+    await db.query<{ code: string }>(
+      "select public.reset_circle_code($1) code",
+      [id],
+    )
+  ).rows[0].code;
+  await asUser(guesser);
+  for (let i = 0; i < 10; i++)
+    expect(
+      (
+        await db.query<{ r: any }>("select public.join_circle($1) r", [
+          "WRONG" + i,
+        ])
+      ).rows[0].r,
+    ).toEqual({ error: "That invite code was not found" });
+  // Even the right code waits once the limit is reached.
+  for (const attempt of ["WRONG10", code])
+    await expect(
+      db.query("select public.join_circle($1)", [attempt]),
+    ).rejects.toThrow(/Too many attempts/);
+  await expect(db.query("select * from public.rate_events")).rejects.toThrow(
+    /permission/,
+  );
+  await db.exec(
+    `reset role;update public.rate_events set created_at=now()-interval '16 minutes' where user_id='${guesser}';`,
+  );
+  await asUser(guesser);
+  await db.query("select public.join_circle($1)", [code]);
+  expect(
+    (await db.query<{ d: any }>("select public.get_dashboard() d")).rows[0].d
+      .circles[0].id,
+  ).toBe(id);
+  // The old failures are cleared on the next wrong code.
+  await db.query("select public.join_circle('WRONG11')");
+  await db.exec("reset role;");
+  expect(
+    (
+      await db.query("select 1 from public.rate_events where user_id=$1", [
+        guesser,
+      ])
+    ).rows,
+  ).toHaveLength(1);
+});
+
+it("caps circles per admin, memberships per person and members per circle", async () => {
+  const admin = "c4444444-4444-4444-8444-444444444444",
+    joiner = "c5555555-5555-4555-8555-555555555555";
+  await db.exec(
+    `reset role;insert into auth.users(id) values('${admin}'),('${joiner}');`,
+  );
+  await asUser(admin);
+  const ids: string[] = [];
+  for (let i = 0; i < 10; i++)
+    ids.push(
+      (
+        await db.query<{ id: string }>("select public.create_circle($1) id", [
+          "Circle " + i,
+        ])
+      ).rows[0].id,
+    );
+  await expect(
+    db.query("select public.create_circle('One too many')"),
+  ).rejects.toThrow(/admin of up to 10 circles/);
+  await expect(db.query("select public.create_circle(' x ')")).rejects.toThrow(
+    /between 2 and 60/,
+  );
+  // Fill the first circle to 50 members.
+  await db.exec(
+    `reset role;with people as (insert into auth.users(id) select gen_random_uuid() from generate_series(1,49) returning id) insert into public.circle_members(circle_id,user_id) select '${ids[0]}',id from people;`,
+  );
+  const codeOf = async (circle: string) =>
+    (
+      await db.query<{ code: string }>(
+        "select code from public.circle_invites where circle_id=$1",
+        [circle],
+      )
+    ).rows[0].code;
+  const full = await codeOf(ids[0]);
+  await asUser(joiner);
+  await expect(
+    db.query("select public.join_circle($1)", [full]),
+  ).rejects.toThrow(/full/);
+  // Put the joiner in 30 circles.
+  await db.exec(
+    `reset role;with made as (insert into public.circles(name,owner) select 'Bulk '||n,'${admin}' from generate_series(1,30) n returning id) insert into public.circle_members(circle_id,user_id) select id,'${joiner}' from made;`,
+  );
+  const open = await codeOf(ids[1]);
+  await asUser(joiner);
+  await expect(
+    db.query("select public.join_circle($1)", [open]),
+  ).rejects.toThrow(/up to 30 circles/);
+  await expect(db.query("select public.create_circle('Mine')")).rejects.toThrow(
+    /up to 30 circles/,
+  );
+});
+
+it("caps each sender at 30 nudges a day", async () => {
+  const sender = "c6666666-6666-4666-8666-666666666666",
+    recipient = "c7777777-7777-4777-8777-777777777777";
+  await db.exec(
+    `reset role;insert into auth.users(id) values('${sender}'),('${recipient}');`,
+  );
+  await asUser(sender);
+  await db.query("select public.create_circle('Nudgers')");
+  const code = (await db.query<{ d: any }>("select public.get_dashboard() d"))
+    .rows[0].d.circles[0].code;
+  await asUser(recipient);
+  await db.query("select public.join_circle($1)", [code]);
+  await db.exec(
+    `reset role;update public.profiles set settings=jsonb_set(settings,'{nudges}','true') where id='${recipient}';insert into public.prayer_schedule(user_id,date,prayer,starts_at,remind_at) values('${recipient}',(now() at time zone 'Asia/Karachi')::date,'fajr',now()-interval '1 minute',now());insert into public.rate_events(user_id,kind) select '${sender}','nudge' from generate_series(1,30);`,
+  );
+  await asUser(sender);
+  await expect(
+    db.query(`select public.send_nudge('${recipient}','fajr')`),
+  ).rejects.toThrow(/30 gentle nudges today/);
+  // Yesterday's nudges do not count.
+  await db.exec(
+    `reset role;update public.rate_events set created_at=now()-interval '25 hours' where user_id='${sender}';`,
+  );
+  await asUser(sender);
+  await db.query(`select public.send_nudge('${recipient}','fajr')`);
+  await db.exec("reset role;");
+  expect(
+    (
+      await db.query(
+        "select 1 from public.rate_events where user_id=$1 and kind='nudge' and created_at>now()-interval '1 hour'",
+        [sender],
+      )
+    ).rows,
+  ).toHaveLength(1);
+});
+
+it("records only the five prayers within the last 400 days", async () => {
+  const person = "c8888888-8888-4888-8888-888888888888";
+  await db.exec(`reset role;insert into auth.users(id) values('${person}');`);
+  await asUser(person);
+  const day = (back: number) =>
+    `(now() at time zone 'Asia/Karachi')::date-${back}`;
+  await db.query(`select public.set_prayer(${day(400)},'fajr',true)`);
+  await expect(
+    db.query(`select public.set_prayer(${day(401)},'fajr',true)`),
+  ).rejects.toThrow(/400 days/);
+  await expect(
+    db.query("select public.set_prayer('0001-01-01','fajr',true)"),
+  ).rejects.toThrow(/400 days/);
+  // An older record can still be removed.
+  await db.exec(
+    `reset role;insert into public.prayer_records(user_id,date,prayer,timezone) values('${person}',${day(500)},'isha','Asia/Karachi');`,
+  );
+  await asUser(person);
+  await db.query(`select public.set_prayer(${day(500)},'isha',false)`);
+  for (const prayer of [null, "tahajjud"])
+    await expect(
+      db.query(`select public.set_prayer(${day(1)},$1,true)`, [prayer]),
+    ).rejects.toThrow(/five prayers/);
+  expect(
+    (await db.query("select date from public.prayer_records")).rows,
+  ).toHaveLength(1);
+});
+
+it("stores only known settings keys, trimmed and checked", async () => {
+  const person = "c9999999-9999-4999-8999-999999999999";
+  await db.exec(`reset role;insert into auth.users(id) values('${person}');`);
+  await asUser(person);
+  const settings = { ...DEFAULT_SETTINGS, onboarded: true };
+  await db.query("select public.save_settings($1)", [
+    {
+      ...settings,
+      name: "  Amina  ",
+      city: "  Lahore, PK ",
+      gender: "female",
+      extra: "x".repeat(100000),
+    },
+  ]);
+  const stored = (await db.query<{ d: any }>("select public.get_dashboard() d"))
+    .rows[0].d.settings;
+  expect(stored).toEqual({
+    ...settings,
+    name: "Amina",
+    city: "Lahore, PK",
+    gender: "female",
+  });
+  // Optional keys stay out when they are not sent.
+  const { onboarded: _, ...withoutFlag } = settings;
+  await db.query("select public.save_settings($1)", [withoutFlag]);
+  expect(
+    (await db.query<{ d: any }>("select public.get_dashboard() d")).rows[0].d
+      .settings,
+  ).toEqual(withoutFlag);
+  for (const [change, message] of [
+    [{ city: "x".repeat(81) }, /80 characters/],
+    [{ city: "   " }, /80 characters/],
+    [{ reminderPrayers: ["fajr", "fajr"] }, /prayer selection/],
+    [{ reminderPrayers: ["fajr", 1] }, /prayer selection/],
+    [{ latitude: "31" }, /coordinates/],
+    [{ offset: 10 }, /offset/],
+  ] as const)
+    await expect(
+      db.query("select public.save_settings($1)", [{ ...settings, ...change }]),
+    ).rejects.toThrow(message);
 });
