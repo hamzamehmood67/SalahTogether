@@ -228,10 +228,11 @@ export async function mockSupabase(
         members: [{ id, name: state.settings.name, records: state.records }],
       });
     } else if (method === "join_circle") {
+      // Like the real RPC, a wrong code is a result, not an error, so it counts toward the join limit.
       if (payload.p_code !== "FRIENDS1") {
         await route.fulfill({
-          status: 400,
-          json: { message: "That invite code was not found" },
+          status: 200,
+          json: { error: "That invite code was not found" },
         });
         return;
       }

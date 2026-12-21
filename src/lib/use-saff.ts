@@ -198,10 +198,13 @@ export function useSaff() {
   }
   async function joinCircle(code: string) {
     const { client, id } = account();
-    const { error } = await client.rpc("join_circle", {
+    const { data, error } = await client.rpc("join_circle", {
       p_code: code.trim().toUpperCase(),
     });
     if (error) throw error;
+    // A wrong code comes back as { error } (not raised) so the server can count failed attempts.
+    if (data && typeof data === "object" && "error" in data)
+      throw new Error(String(data.error));
     await load(id);
   }
   async function leaveCircle(circle: string) {
