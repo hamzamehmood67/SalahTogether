@@ -20,6 +20,8 @@ export default defineConfig({
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_browser_test_only",
       // Set explicitly so the notification prompt does not depend on .env.local.
       NEXT_PUBLIC_VAPID_PUBLIC_KEY: "BTestOnlyNotARealVapidKeyAAA",
+      // Pinned so a contact address in .env.local does not change what the legal pages show.
+      NEXT_PUBLIC_CONTACT_EMAIL: "support@aixeltech.com",
     },
     url: E2E_ORIGIN,
     reuseExistingServer: false,
