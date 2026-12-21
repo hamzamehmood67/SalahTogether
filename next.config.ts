@@ -21,10 +21,12 @@ const config: NextConfig = {
         { key: "X-Content-Type-Options", value: "nosniff" },
         { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
         { key: "X-Frame-Options", value: "DENY" },
-        // Location is used for prayer times; nothing else is requested.
+        // Location is used for prayer times and the motion sensors for the
+        // Qibla compass; nothing else is requested.
         {
           key: "Permissions-Policy",
-          value: "geolocation=(self), camera=(), microphone=(), payment=()",
+          value:
+            "geolocation=(self), accelerometer=(self), gyroscope=(self), magnetometer=(self), camera=(), microphone=(), payment=()",
         },
       ],
     },

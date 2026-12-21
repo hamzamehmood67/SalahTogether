@@ -4,6 +4,7 @@ import {
   PrayerTimes,
   Madhab,
   HighLatitudeRule,
+  Qibla,
 } from "adhan";
 export const PRAYERS = ["fajr", "dhuhr", "asr", "maghrib", "isha"] as const;
 export type Prayer = (typeof PRAYERS)[number];
@@ -528,6 +529,66 @@ export function timeLabel(d: Date, timezone: string) {
     minute: "2-digit",
     timeZone: timezone,
   }).format(d);
+}
+export const HIJRI_MONTHS = [
+  "Muharram",
+  "Safar",
+  "Rabiʿ al-Awwal",
+  "Rabiʿ al-Thani",
+  "Jumada al-Awwal",
+  "Jumada al-Thani",
+  "Rajab",
+  "Shaʿban",
+  "Ramadan",
+  "Shawwal",
+  "Dhu al-Qiʿdah",
+  "Dhu al-Hijjah",
+];
+let hijriFormat: Intl.DateTimeFormat | null | undefined;
+// The Umm al-Qura date of a civil day (a date key in the person's own
+// timezone), e.g. "18 Rabiʿ al-Thani 1448". Returns "" where the browser
+// has no Islamic calendar: Intl then silently falls back to Gregorian.
+export function hijriDate(day: string) {
+  if (hijriFormat === undefined) {
+    try {
+      const f = new Intl.DateTimeFormat("en-u-ca-islamic-umalqura", {
+        day: "numeric",
+        month: "numeric",
+        year: "numeric",
+        timeZone: "UTC",
+      });
+      hijriFormat =
+        f.resolvedOptions().calendar === "islamic-umalqura" ? f : null;
+    } catch {
+      hijriFormat = null;
+    }
+  }
+  if (!hijriFormat) return "";
+  const parts = hijriFormat.formatToParts(new Date(day + "T12:00:00Z"));
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    Number(parts.find((p) => p.type === type)?.value);
+  const month = HIJRI_MONTHS[part("month") - 1];
+  if (!month || !part("day") || !part("year")) return "";
+  return part("day") + " " + month + " " + part("year");
+}
+export const KAABA = { latitude: 21.4225241, longitude: 39.8261818 };
+// Degrees clockwise from true north towards the Kaaba (great circle).
+export function qiblaBearing(point: { latitude: number; longitude: number }) {
+  return Qibla(new Coordinates(point.latitude, point.longitude));
+}
+const POINTS = [
+  "north",
+  "northeast",
+  "east",
+  "southeast",
+  "south",
+  "southwest",
+  "west",
+  "northwest",
+];
+// The nearest of the eight compass points, for words beside the degrees.
+export function compassPoint(degrees: number) {
+  return POINTS[Math.round((((degrees % 360) + 360) % 360) / 45) % 8];
 }
 export function badges(
   records: RecordItem[],

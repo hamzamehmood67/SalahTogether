@@ -41,8 +41,10 @@ import {
   Download,
   Share as ShareIcon,
   SquarePlus,
+  Compass,
 } from "lucide-react";
 import { useSaff } from "@/lib/use-saff";
+import { QiblaFinder } from "@/components/qibla";
 import {
   PRAYERS,
   NAMES,
@@ -73,6 +75,7 @@ import {
   gpsPlace,
   cityInTimezone,
   clockDiffers,
+  hijriDate,
 } from "@/lib/domain";
 import { isAuthImplicitGrantRedirectError } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
@@ -509,6 +512,7 @@ export default function Saff() {
       | "character"
       | "honesty"
       | "confirm"
+      | "qibla"
     >(null),
     [now, setNow] = useState(new Date()),
     [toast, setToast] = useState(""),
@@ -1155,29 +1159,15 @@ export default function Saff() {
   );
   const milestoneLeft = Math.max(0, selectedBadge.need - selectedBadge.have);
   const isEarned = selectedBadge.have >= selectedBadge.need;
-  const hijriParts = new Intl.DateTimeFormat("en-US-u-ca-islamic-umalqura", {
-    day: "numeric",
-    month: "numeric",
-    year: "numeric",
-    timeZone: settings.timezone,
-  }).formatToParts(now);
-  const hijriPart = (type: Intl.DateTimeFormatPartTypes) =>
-    hijriParts.find((p) => p.type === type)?.value || "";
-  const hijriMonths = [
-    "Muharram",
-    "Safar",
-    "Rabiʿ al-Awwal",
-    "Rabiʿ al-Thani",
-    "Jumada al-Awwal",
-    "Jumada al-Thani",
-    "Rajab",
-    "Shaʿban",
-    "Ramadan",
-    "Shawwal",
-    "Dhu al-Qiʿdah",
-    "Dhu al-Hijjah",
-  ];
-  const rawHijri = `${hijriPart("day")} ${hijriMonths[Number(hijriPart("month")) - 1]} ${hijriPart("year")}`;
+  // Without an Islamic calendar in this browser, Today falls back to the
+  // Gregorian day and month after the weekday.
+  const todayLabel =
+    hijriDate(today) ||
+    now.toLocaleDateString("en-GB", {
+      day: "numeric",
+      month: "short",
+      timeZone: settings.timezone,
+    });
   const firstYearMonth = new Date(
     Number(today.slice(0, 4)),
     Number(today.slice(5, 7)) - 12,
@@ -1229,13 +1219,30 @@ export default function Saff() {
           },
     streak: streak(records, today),
     streakLabel: streak(records, today) + "-day streak of all five prayers",
-    hijriDate:
-      now.toLocaleDateString("en-US", {
-        weekday: "short",
-        timeZone: settings.timezone,
-      }) +
-      " · " +
-      rawHijri,
+    // The template's date slot also carries the Qibla button; globals.css
+    // lays both out in the location row (see .today-date and .qibla-open).
+    hijriDate: (
+      <>
+        <span className="today-date">
+          {now.toLocaleDateString("en-US", {
+            weekday: "short",
+            timeZone: settings.timezone,
+          }) +
+            " · " +
+            todayLabel}
+        </span>
+        <button
+          className="qibla-open"
+          onClick={() => open("qibla")}
+          aria-label="Qibla direction"
+        >
+          <span>
+            <Compass size={15} aria-hidden="true" />
+            Qibla
+          </span>
+        </button>
+      </>
+    ),
     city: {
       name: settings.city,
       asr: timeLabel(times.asr, settings.timezone),
@@ -1971,6 +1978,7 @@ export default function Saff() {
                 character: "Choose your character",
                 honesty: "A gentle check",
                 confirm: confirming?.title || "Are you sure?",
+                qibla: "Qibla direction",
               }[sheet]
             }
             close={() => {
@@ -2089,6 +2097,13 @@ export default function Saff() {
                   Leave {circle.name}
                 </button>
               </>
+            )}
+            {sheet === "qibla" && (
+              <QiblaFinder
+                latitude={settings.latitude}
+                longitude={settings.longitude}
+                city={settings.city}
+              />
             )}
             {sheet === "confirm" && confirming && (
               <>
