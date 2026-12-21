@@ -34,6 +34,17 @@ Open http://localhost:3000. Visitors see the welcome screen and sign in with a c
 
 There is no Supabase seed data to delete. The former sample history existed only in browser storage. If you manually created test users or records in a hosted project, review those separately before deleting anything.
 
+## Deploy on Vercel
+
+Production runs on Vercel at `https://saff.aixeltech.com`, operated by Aixel Tech. Pushing to `main` deploys.
+
+1. **Environment variables** (Project → Settings → Environment Variables, Production): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `NEXT_PUBLIC_SITE_URL=https://saff.aixeltech.com`, `NEXT_PUBLIC_CONTACT_EMAIL` (defaults to `support@aixeltech.com`), and the server-only `SUPABASE_SERVICE_ROLE_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT=mailto:support@aixeltech.com` and `CRON_SECRET`. `NEXT_PUBLIC_*` values are inlined at build time, so redeploy after changing one. Keep the same VAPID keys across domains.
+2. **Domain**: add `saff.aixeltech.com` under Project → Settings → Domains and create the DNS record Vercel shows (a `CNAME` for `saff`). Keep any old domain on the project as a permanent redirect to the new one, so existing invite links keep working.
+3. **Supabase**: in Authentication → URL Configuration, set Site URL to `https://saff.aixeltech.com` and add it to Redirect URLs, then paste both templates from `supabase/templates` again (step 4 above).
+4. **Reminders** need a scheduler that calls the worker; see [Push and background reminders](#push-and-background-reminders).
+
+Sign-in sessions and push subscriptions belong to an origin, so after a domain change people sign in again and turn notifications back on once. The build serves `/robots.txt`, `/sitemap.xml`, `/manifest.webmanifest` and a generated `/opengraph-image` from `NEXT_PUBLIC_SITE_URL`. For store listings, use `/privacy`, `/terms` and `/delete-account` on that domain.
+
 ## Deploy to your own server
 
 Requirements: Node.js 20.9 or newer, a domain pointed at the server, and HTTPS (push notifications and installation require it). The `deploy/` folder has a ready setup for a Linux server with systemd, [Caddy](https://caddyserver.com) for automatic HTTPS, and cron; any other HTTPS reverse proxy or process manager works too.
@@ -49,7 +60,7 @@ Requirements: Node.js 20.9 or newer, a domain pointed at the server, and HTTPS (
    sudo -u saff npm run build
    ```
 
-   Use the same VAPID keys as before; browsers' existing push subscriptions are tied to the public key. Set `NEXT_PUBLIC_CONTACT_EMAIL` for `/privacy` and `/delete-account`. Rebuild whenever a `NEXT_PUBLIC_*` value changes, because they are inlined at build time.
+   Use the same VAPID keys as before; browsers' existing push subscriptions are tied to the public key. Set `NEXT_PUBLIC_SITE_URL` to your HTTPS origin and `NEXT_PUBLIC_CONTACT_EMAIL` for `/privacy`, `/terms` and `/delete-account`. Rebuild whenever a `NEXT_PUBLIC_*` value changes, because they are inlined at build time.
 
 2. **Run the app** on `127.0.0.1:3000`: copy `deploy/saff.service` to `/etc/systemd/system/`, then `sudo systemctl enable --now saff`.
 3. **Serve HTTPS**: put your domain in `deploy/Caddyfile`, copy it to `/etc/caddy/Caddyfile`, and `sudo systemctl reload caddy`.
@@ -103,7 +114,7 @@ Playwright uses locally installed Google Chrome. Alternatively install Playwrigh
 
 ## MVP boundaries
 
-English UI with Arabic prayer labels; online authenticated writes; no demo workspace. Public `/privacy` and `/delete-account` pages are included. No billing, chat, full offline synchronization, or native Android client. Installable manifest and a push service worker are included, without caching private API data. Backend credentials and a deployed scheduler are required for actual authentication, shared multi-user data, and delivered notifications. Nothing is deployed by the repository itself.
+English UI with Arabic prayer labels; online authenticated writes; no demo workspace. Public `/privacy`, `/terms` and `/delete-account` pages are included. No billing, chat, full offline synchronization, or native Android client. Installable manifest and a push service worker are included, without caching private API data. Backend credentials and a deployed scheduler are required for actual authentication, shared multi-user data, and delivered notifications. Nothing is deployed by the repository itself.
 
 ## Original design fidelity
 

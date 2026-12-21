@@ -1,6 +1,11 @@
 import type { Metadata } from "next";
-export const metadata: Metadata = { title: "Privacy policy · Saff" };
-const contact = process.env.NEXT_PUBLIC_CONTACT_EMAIL;
+import { COMPANY, CONTACT_EMAIL } from "@/lib/site";
+export const metadata: Metadata = {
+  title: "Privacy policy",
+  description:
+    "What Saff stores, who can see it, and how to remove it. Saff is operated by Aixel Tech.",
+  alternates: { canonical: "/privacy" },
+};
 // Keep this page in step with what the schema and reminder worker actually store and share.
 export default function Privacy() {
   return (
@@ -9,10 +14,15 @@ export default function Privacy() {
         ← Back to Saff
       </a>
       <h1>Privacy policy</h1>
-      <p className="muted">Last updated 16 October 2026</p>
+      <p className="muted">Last updated 21 December 2026</p>
       <p>
         Saff is a prayer tracker you can share with family and friends. This
         page explains what Saff stores, who can see it, and how to remove it.
+      </p>
+      <p>
+        Saff is operated by {COMPANY} (“we”, “us”). {COMPANY} is the controller
+        of your personal data and decides how it is used. You can reach us at{" "}
+        <a href={"mailto:" + CONTACT_EMAIL}>{CONTACT_EMAIL}</a>.
       </p>
       <h2>What we store</h2>
       <ul>
@@ -36,7 +46,7 @@ export default function Privacy() {
         </li>
         <li>
           <strong>Your prayer records</strong>: which of the five daily prayers
-          you marked, on which date.
+          you marked, on which date, and the time zone you were in.
         </li>
         <li>
           <strong>Circles</strong> you create or join, their names, members,
@@ -57,6 +67,29 @@ export default function Privacy() {
         data. Our hosting and database providers may keep standard technical
         logs, such as IP addresses, for security and operations.
       </p>
+      <p>
+        Your prayer records show that you practise Islam, which data protection
+        law treats as sensitive information about religious belief. We store
+        them only to provide Saff to you and the circles you choose, and never
+        use them for anything else.
+      </p>
+      <h2>Why we use it</h2>
+      <ul>
+        <li>
+          <strong>To provide Saff</strong>: your email, name, settings, prayer
+          records and circles are needed to run the service you signed up for.
+        </li>
+        <li>
+          <strong>Your consent</strong>: you choose to record your prayers,
+          share your precise location, tell us your character, and turn on
+          notifications. You can undo any of these in Settings, or delete your
+          account, at any time.
+        </li>
+        <li>
+          <strong>Keeping Saff safe</strong>: our providers’ technical logs are
+          used to protect the service and fix problems.
+        </li>
+      </ul>
       <h2>Who can see it</h2>
       <p>
         Your data is private unless you share a circle with someone. When you
@@ -73,16 +106,20 @@ export default function Privacy() {
         to your records unless you still share another circle with them.
       </p>
       <h2>Services we use</h2>
+      <p>
+        These providers process data for us only to run Saff. Their servers may
+        be in a different country from yours.
+      </p>
       <ul>
         <li>
           <strong>Supabase</strong> hosts the database and handles sign-in.
         </li>
         <li>
-          <strong>Our web hosting provider</strong> runs the app and the
-          reminder service.
+          <strong>Vercel</strong> hosts the app and runs the reminder service.
         </li>
         <li>
-          <strong>Our email provider</strong> delivers sign-in emails.
+          <strong>Our email delivery provider</strong> sends sign-in emails on
+          our behalf. It receives your email address and the sign-in code.
         </li>
         <li>
           <strong>Your browser’s push service</strong> (for example Google,
@@ -105,6 +142,22 @@ export default function Privacy() {
           <a href="/delete-account">how account deletion works</a>.
         </li>
       </ul>
+      <h2>Your rights</h2>
+      <p>
+        You can ask us for a copy of your data (including an export of your
+        prayer records), to correct it, or to delete it. Email{" "}
+        <a href={"mailto:" + CONTACT_EMAIL}>{CONTACT_EMAIL}</a> from the address
+        you use with Saff and we will reply within 30 days. Depending on where
+        you live, you may also object to or limit how we use your data, and you
+        can complain to your local data protection authority.
+      </p>
+      <h2>Children</h2>
+      <p>
+        Saff is for people aged 13 and over, or older where local law sets a
+        higher age of digital consent. We do not knowingly keep data about
+        younger children. If you think a child has an account, email us and we
+        will delete it.
+      </p>
       <h2>How long we keep it</h2>
       <p>
         We keep your data while your account exists. Deleting your account
@@ -119,14 +172,15 @@ export default function Privacy() {
         If this policy changes, we will update this page and the date at the
         top.
       </p>
-      {contact && (
-        <>
-          <h2>Contact</h2>
-          <p>
-            Questions or requests: <a href={"mailto:" + contact}>{contact}</a>
-          </p>
-        </>
-      )}
+      <h2>Contact</h2>
+      <p>
+        Questions or requests:{" "}
+        <a href={"mailto:" + CONTACT_EMAIL}>{CONTACT_EMAIL}</a>
+      </p>
+      <p className="muted">
+        Saff is a product of {COMPANY}. See also the{" "}
+        <a href="/terms">terms of service</a>.
+      </p>
     </main>
   );
 }

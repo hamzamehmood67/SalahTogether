@@ -2152,6 +2152,11 @@ export default function Saff() {
                   <a href="/privacy" target="_blank" className="mint-text">
                     Privacy policy
                   </a>
+                  {" · "}
+                  <a href="/terms" target="_blank" className="mint-text">
+                    Terms of service
+                  </a>
+                  <br />© {new Date().getFullYear()} Aixel Tech
                 </p>
               </form>
             )}
@@ -2509,6 +2514,10 @@ export default function Saff() {
                 <p className="fine-print">
                   We’ll email you a short sign-in code. No password to remember.
                   By continuing you agree to our{" "}
+                  <a href="/terms" target="_blank" className="mint-text">
+                    terms
+                  </a>{" "}
+                  and{" "}
                   <a href="/privacy" target="_blank" className="mint-text">
                     privacy policy
                   </a>
