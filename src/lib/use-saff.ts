@@ -210,7 +210,11 @@ export function useSaff() {
         if (error) throw error;
       });
     } catch (e) {
-      if (identity.current === id) changeMine(id, exists ? withIt : without);
+      if (identity.current === id) {
+        changeMine(id, exists ? withIt : without);
+        // The answer may be what was lost, so check what the server kept.
+        void settle(id);
+      }
       throw e;
     }
     await settle(id);
@@ -218,7 +222,11 @@ export function useSaff() {
   }
   async function saveSettings(next: Settings) {
     const { client, id } = account();
-    dateKey(new Date(), next.timezone);
+    try {
+      dateKey(new Date(), next.timezone);
+    } catch {
+      throw new UserError("Choose a valid timezone, such as Asia/Karachi.");
+    }
     if (!next.name.trim()) throw new UserError("Please enter your name.");
     await write(async () => {
       const { error } = await client.rpc("save_settings", {
