@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
-export const metadata: Metadata = { title: "Delete your account · Saff" };
-const contact = process.env.NEXT_PUBLIC_CONTACT_EMAIL;
+import { CONTACT_EMAIL } from "@/lib/site";
+export const metadata: Metadata = {
+  title: "Delete your account",
+  alternates: { canonical: "/delete-account" },
+};
 // Public page for app-store listings that require a web route to account deletion.
 export default function DeleteAccount() {
   return (
@@ -34,17 +37,14 @@ export default function DeleteAccount() {
         Copies in our database provider’s backups expire on that provider’s
         schedule. Deletion cannot be undone.
       </p>
-      {contact && (
-        <>
-          <h2>Can’t sign in?</h2>
-          <p>
-            Email <a href={"mailto:" + contact}>{contact}</a> from the address
-            you use with Saff and we will delete the account for you.
-          </p>
-        </>
-      )}
+      <h2>Can’t sign in?</h2>
+      <p>
+        Email <a href={"mailto:" + CONTACT_EMAIL}>{CONTACT_EMAIL}</a> from the
+        address you use with Saff and we will delete the account for you.
+      </p>
       <p className="muted">
-        See the <a href="/privacy">privacy policy</a> for details.
+        See the <a href="/privacy">privacy policy</a> and{" "}
+        <a href="/terms">terms of service</a> for details.
       </p>
     </main>
   );
