@@ -337,6 +337,7 @@ export default function Saff() {
       | "notify"
       | "character"
       | "honesty"
+      | "confirm"
     >(null),
     [now, setNow] = useState(new Date()),
     [toast, setToast] = useState(""),
@@ -377,6 +378,16 @@ export default function Saff() {
     [characterStep, setCharacterStep] = useState<"checking" | "offer" | "done">(
       "checking",
     ),
+    // A destructive action waits here for an in-app confirmation.
+    [confirming, setConfirming] = useState<{
+      title: string;
+      text: string;
+      action: string;
+      // The sheet to return to on Cancel, and the one to show once done.
+      back: typeof sheet;
+      after: typeof sheet;
+      act: () => Promise<void>;
+    } | null>(null),
     // A prayer marked after its time waits here for the honesty check.
     [late, setLate] = useState<{
       prayer: Prayer;
@@ -732,6 +743,10 @@ export default function Saff() {
     setDevicePush("on");
     finishNotify();
     notify("Reminders are on. You can change this in Settings.");
+  }
+  function confirmFirst(request: NonNullable<typeof confirming>) {
+    setConfirming(request);
+    setSheet("confirm");
   }
   function open(type: typeof sheet) {
     setDraft(settings);
@@ -1673,12 +1688,15 @@ export default function Saff() {
                 notify: "Never miss a prayer",
                 character: "Choose your character",
                 honesty: "A gentle check",
+                confirm: confirming?.title || "Are you sure?",
               }[sheet]
             }
             close={() => {
               if (sheet === "onboarding") setSkippedSetup(true);
               if (sheet === "notify") return finishNotify();
               if (sheet === "character") return finishCharacter();
+              if (sheet === "confirm")
+                return setSheet(confirming?.back ?? null);
               setSheet(null);
             }}
           >
@@ -1737,20 +1755,21 @@ export default function Saff() {
                     <button
                       className="text-button full"
                       disabled={pending}
-                      onClick={() => {
-                        if (
-                          !window.confirm(
-                            `Reset the invite code for ${circle.name}? Links already shared will stop working.`,
-                          )
-                        )
-                          return;
-                        run(async () => {
-                          await app.resetInviteCode(circle.id);
-                          notify(
-                            "New invite code ready. Old links no longer work.",
-                          );
-                        });
-                      }}
+                      onClick={() =>
+                        confirmFirst({
+                          title: "Reset invite code?",
+                          text: `Links and codes already shared for ${circle.name} will stop working.`,
+                          action: "Reset code",
+                          back: "circle",
+                          after: "circle",
+                          act: async () => {
+                            await app.resetInviteCode(circle.id);
+                            notify(
+                              "New invite code ready. Old links no longer work.",
+                            );
+                          },
+                        })
+                      }
                     >
                       <RotateCcw size={16} />
                       Reset invite code
@@ -1765,17 +1784,52 @@ export default function Saff() {
                 )}
                 <button
                   className="text-button danger full"
+                  disabled={pending}
                   onClick={() =>
-                    run(async () => {
-                      await app.leaveCircle(circle.id);
-                      setSheet(null);
-                      setCircleView("list");
-                      notify("You left the circle.");
+                    confirmFirst({
+                      title: "Leave " + circle.name + "?",
+                      text:
+                        circle.owner === userId && circle.members.length > 1
+                          ? "You will stop seeing each other’s prayers. The longest-standing member becomes the admin, and you will need a new invite to come back."
+                          : "You will stop seeing each other’s prayers, and you will need an invite to come back.",
+                      action: "Leave circle",
+                      back: "circle",
+                      after: null,
+                      act: async () => {
+                        await app.leaveCircle(circle.id);
+                        setCircleView("list");
+                        notify("You left the circle.");
+                      },
                     })
                   }
                 >
                   <LogOut size={16} />
                   Leave {circle.name}
+                </button>
+              </>
+            )}
+            {sheet === "confirm" && confirming && (
+              <>
+                <p className="muted">{confirming.text}</p>
+                <button
+                  className="primary destructive full"
+                  disabled={pending}
+                  onClick={() =>
+                    run(async () => {
+                      await confirming.act();
+                      setSheet(confirming.after);
+                    })
+                  }
+                >
+                  {confirming.action}
+                </button>
+                <button
+                  autoFocus
+                  className="text-button full"
+                  disabled={pending}
+                  onClick={() => setSheet(confirming.back)}
+                >
+                  Cancel
                 </button>
               </>
             )}
