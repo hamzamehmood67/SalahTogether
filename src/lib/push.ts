@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { UserError } from "./errors";
+import { isAppleMobile, isStandalone } from "./install";
 // This browser's Web Push subscription, as seen by the signed-in account.
 // "install": an iPhone or iPad browser tab, where push needs the Home Screen app.
 export type PushState = "unsupported" | "install" | "blocked" | "off" | "on";
@@ -14,15 +15,9 @@ function supported() {
   );
 }
 // iOS and iPadOS offer Web Push only to sites added to the Home Screen.
+// Settings' Install Saff entry shows the steps (src/lib/install.ts).
 export function needsHomeScreen() {
-  if (typeof window === "undefined") return false;
-  const apple =
-    /iPhone|iPad|iPod/.test(navigator.userAgent) ||
-    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  const installed =
-    window.matchMedia?.("(display-mode: standalone)").matches ||
-    (navigator as Navigator & { standalone?: boolean }).standalone === true;
-  return apple && !installed;
+  return isAppleMobile() && !isStandalone();
 }
 async function subscription() {
   if (!supported()) return null;
