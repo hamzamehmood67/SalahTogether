@@ -281,6 +281,22 @@ function useOnline() {
     () => true,
   );
 }
+// The countdown to the next prayer ticks by itself, so only it redraws each second.
+function Countdown({ target }: { target: number }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  const seconds = Math.max(0, Math.floor((target - now) / 1000));
+  return [
+    Math.floor(seconds / 3600),
+    Math.floor(seconds / 60) % 60,
+    seconds % 60,
+  ]
+    .map((n) => String(n).padStart(2, "0"))
+    .join(":");
+}
 // Each person's character; a sleepy crescent stands in until they choose.
 function characterArt(gender?: Gender | null) {
   return "/avatars/" + (gender || "neutral") + ".svg";
@@ -560,17 +576,6 @@ export default function Saff() {
     nextIndex < 0
       ? prayerTimes(settings, shiftDate(today, 1)).fajr
       : times[PRAYERS[nextIndex]];
-  const seconds = Math.max(
-    0,
-    Math.floor((nextPrayer.getTime() - now.getTime()) / 1000),
-  );
-  const countdown = [
-    Math.floor(seconds / 3600),
-    Math.floor(seconds / 60) % 60,
-    seconds % 60,
-  ]
-    .map((n) => String(n).padStart(2, "0"))
-    .join(":");
   const circle = circles.find((c) => c.id === circleId) || circles[0];
   const allBadges = useMemo(
     () => badges(records, today, circles),
@@ -579,11 +584,26 @@ export default function Saff() {
   const selectedBadge = allBadges.find((b) => b.id === badgeId) || allBadges[0];
   const earned = allBadges.filter((b) => b.have >= b.need).length;
   useEffect(() => {
-    setNow(new Date());
-    const timer = setInterval(() => setNow(new Date()), 1000);
+    // Prayer times fall on whole minutes, so the rest of the screen only needs
+    // the clock at each minute's turn (the countdown keeps its own seconds).
+    let timer: ReturnType<typeof setTimeout>;
+    const tick = () => {
+      clearTimeout(timer);
+      const at = new Date();
+      setNow(at);
+      timer = setTimeout(tick, 60000 - (at.getTime() % 60000) + 50);
+    };
+    const wake = () => {
+      if (document.visibilityState === "visible") tick();
+    };
+    tick();
+    document.addEventListener("visibilitychange", wake);
     if ("serviceWorker" in navigator)
       navigator.serviceWorker.register("/sw.js").catch(() => {});
-    return () => clearInterval(timer);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", wake);
+    };
   }, []);
   useEffect(() => {
     if (toast) {
@@ -1003,7 +1023,7 @@ export default function Saff() {
         ? "COMING UP"
         : "NOW · SINCE " + timeLabel(times[activePrayer], settings.timezone),
     nextName: NAMES[nextIndex < 0 ? 0 : nextIndex],
-    countdown,
+    countdown: <Countdown target={nextPrayer.getTime()} />,
     pct:
       currentIndex < 0
         ? 0
