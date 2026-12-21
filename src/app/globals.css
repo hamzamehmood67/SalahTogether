@@ -3094,3 +3094,16 @@ button.member-name {
   box-shadow: 0 10px 30px #0006;
   pointer-events: none;
 }
+/* The notification offer on an iPhone tab, and a failure that can be retried. */
+.sheet > .notify-install {
+  margin: 14px 0 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--gold);
+}
+.sheet .notify-error {
+  margin: -8px 0 14px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #ffb4a8;
+}

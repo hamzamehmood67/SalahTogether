@@ -1,6 +1,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { UserError } from "./errors";
 // This browser's Web Push subscription, as seen by the signed-in account.
-export type PushState = "unsupported" | "blocked" | "off" | "on";
+// "install": an iPhone or iPad browser tab, where push needs the Home Screen app.
+export type PushState = "unsupported" | "install" | "blocked" | "off" | "on";
+// The person said no in the browser's own permission prompt.
+export class NotificationsDeclined extends UserError {}
 function supported() {
   return (
     typeof window !== "undefined" &&
@@ -9,13 +13,24 @@ function supported() {
     "Notification" in window
   );
 }
+// iOS and iPadOS offer Web Push only to sites added to the Home Screen.
+export function needsHomeScreen() {
+  if (typeof window === "undefined") return false;
+  const apple =
+    /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const installed =
+    window.matchMedia?.("(display-mode: standalone)").matches ||
+    (navigator as Navigator & { standalone?: boolean }).standalone === true;
+  return apple && !installed;
+}
 async function subscription() {
   if (!supported()) return null;
   const registration = await navigator.serviceWorker.getRegistration();
   return (await registration?.pushManager.getSubscription()) ?? null;
 }
 export async function pushState(client: SupabaseClient): Promise<PushState> {
-  if (!supported()) return "unsupported";
+  if (!supported()) return needsHomeScreen() ? "install" : "unsupported";
   if (Notification.permission === "denied") return "blocked";
   const sub = await subscription();
   if (!sub) return "off";
@@ -34,14 +49,19 @@ function decodeKey(key: string) {
 }
 export async function enablePush(client: SupabaseClient) {
   if (!supported())
-    throw new Error(
-      "This browser does not support push. On iPhone, install Saff to your home screen first.",
+    throw new UserError(
+      needsHomeScreen()
+        ? "Add Saff to your Home Screen to get reminders. In Safari, tap Share, then Add to Home Screen."
+        : "This browser can’t show notifications. Try another browser, or add Saff to your home screen.",
     );
   const key = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
-  if (!key) throw new Error("Push notifications have not been configured yet.");
+  if (!key)
+    throw new UserError(
+      "Notifications are not available right now. Please try again later.",
+    );
   const permission = await Notification.requestPermission();
   if (permission !== "granted")
-    throw new Error(
+    throw new NotificationsDeclined(
       "Notifications are not enabled. Your tracker still works normally.",
     );
   const registration = await navigator.serviceWorker.ready;

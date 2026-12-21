@@ -62,7 +62,13 @@ import {
 } from "@/lib/domain";
 import { isAuthImplicitGrantRedirectError } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
-import { PushState, pushState, enablePush, disablePush } from "@/lib/push";
+import {
+  PushState,
+  pushState,
+  enablePush,
+  disablePush,
+  NotificationsDeclined,
+} from "@/lib/push";
 import { friendlyError, UserError } from "@/lib/errors";
 import TodayReference from "./reference/today";
 import CircleReference from "./reference/circle";
@@ -376,6 +382,8 @@ export default function Saff() {
     [draft, setDraft] = useState<Settings>(settings),
     [pickedOrb, setPickedOrb] = useState<number | null>(null),
     [devicePush, setDevicePush] = useState<PushState>("off"),
+    // Why turning notifications on failed; the offer stays open to try again.
+    [notifyError, setNotifyError] = useState(""),
     [invited, setInvited] = useState(""),
     [skippedSetup, setSkippedSetup] = useState(false),
     [codeSent, setCodeSent] = useState(false),
@@ -434,13 +442,17 @@ export default function Saff() {
     }
     let active = true;
     // Any device that could receive push but is not set up for this account,
-    // including one where notifications were blocked (it explains how to allow them).
+    // including one where notifications were blocked (it explains how to allow them)
+    // and an iPhone browser tab (it explains adding Saff to the Home Screen).
     pushState(supabase)
       .then((state) => {
         if (!active) return;
         setDevicePush(state);
+        setNotifyError("");
         setNotifyStep(
-          state === "off" || state === "blocked" ? "offer" : "done",
+          state === "off" || state === "blocked" || state === "install"
+            ? "offer"
+            : "done",
         );
       })
       .catch(() => active && setNotifyStep("done"));
@@ -751,15 +763,23 @@ export default function Saff() {
   }
   async function turnOnNotifications() {
     if (!supabase) return;
+    setNotifyError("");
     try {
       // Asks the browser first, inside the tap, then registers this device.
       await enablePush(supabase);
+      // A registered device alone sends nothing: reminders and nudges are account settings.
+      await app.saveSettings({ ...settings, reminders: true, nudges: true });
     } catch (e) {
-      finishNotify();
-      throw e;
+      // Saying no in the browser's prompt rests the offer for this visit.
+      if (e instanceof NotificationsDeclined) {
+        finishNotify();
+        notify(e.message);
+        return;
+      }
+      // Anything else (offline, say) can be tried again from the same sheet.
+      setNotifyError(friendlyError(e, { online: navigator.onLine }));
+      return;
     }
-    // A registered device alone sends nothing: reminders and nudges are account settings.
-    await app.saveSettings({ ...settings, reminders: true, nudges: true });
     setDevicePush("on");
     finishNotify();
     notify("Reminders are on. You can change this in Settings.");
@@ -2217,6 +2237,11 @@ export default function Saff() {
                     <BellOff size={16} />
                     Turn off notifications on this device
                   </button>
+                ) : devicePush === "install" ? (
+                  <p className="fine-print">
+                    Add Saff to your Home Screen to get reminders on this
+                    device. In Safari, tap Share, then Add to Home Screen.
+                  </p>
                 ) : devicePush === "blocked" ? (
                   <p className="fine-print">
                     Notifications are blocked for Saff in this browser. Allow
@@ -2393,7 +2418,28 @@ export default function Saff() {
                   Get a gentle reminder at each prayer time in {settings.city},
                   and let your circle nudge you when a prayer is still open.
                 </p>
-                {devicePush === "blocked" ? (
+                {devicePush === "install" ? (
+                  <>
+                    <p className="notify-install">
+                      Add Saff to your Home Screen to get reminders
+                    </p>
+                    <ul className="notify-points">
+                      <li>
+                        In Safari, tap the Share button, then Add to Home Screen
+                      </li>
+                      <li>Open Saff from your Home Screen</li>
+                      <li>Turn on notifications when Saff offers them</li>
+                    </ul>
+                    <button
+                      className="primary full"
+                      disabled={pending}
+                      onClick={finishNotify}
+                    >
+                      <Check size={17} />
+                      Got it
+                    </button>
+                  </>
+                ) : devicePush === "blocked" ? (
                   <>
                     <ul className="notify-points">
                       <li>
@@ -2421,6 +2467,11 @@ export default function Saff() {
                       <li>At most one nudge per prayer, across your circles</li>
                       <li>Change or turn off anytime in Settings</li>
                     </ul>
+                    {notifyError && (
+                      <p role="alert" className="notify-error">
+                        {notifyError}
+                      </p>
+                    )}
                     <button
                       className="primary full"
                       disabled={pending}
