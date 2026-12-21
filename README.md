@@ -36,6 +36,8 @@ There is no Supabase seed data to delete. The former sample history existed only
 
 ## Deploy on Vercel
 
+The ordered list of dashboard and DNS steps for the saff.aixeltech.com launch is in [`docs/LAUNCH.md`](docs/LAUNCH.md).
+
 Production runs on Vercel at `https://saff.aixeltech.com`, operated by Aixel Tech. Pushing to `main` deploys.
 
 1. **Environment variables** (Project → Settings → Environment Variables, Production): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `NEXT_PUBLIC_SITE_URL=https://saff.aixeltech.com`, `NEXT_PUBLIC_CONTACT_EMAIL` (defaults to `support@aixeltech.com`), and the server-only `SUPABASE_SERVICE_ROLE_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT=mailto:support@aixeltech.com` and `CRON_SECRET`. `NEXT_PUBLIC_*` values are inlined at build time, so redeploy after changing one. Keep the same VAPID keys across domains.
