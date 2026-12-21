@@ -37,6 +37,7 @@ import {
   CalendarDays,
   ArrowLeft,
   RotateCcw,
+  Search,
 } from "lucide-react";
 import { useSaff } from "@/lib/use-saff";
 import {
@@ -46,6 +47,7 @@ import {
   Settings,
   Gender,
   DEFAULT_SETTINGS,
+  Place,
   CITIES,
   RecordItem,
   Prayer,
@@ -59,6 +61,13 @@ import {
   missedWindow,
   timeLabel,
   badges,
+  methodLabel,
+  placeSettings,
+  placeForTimezone,
+  browserTimezone,
+  nearestCities,
+  searchCities,
+  gpsPlace,
 } from "@/lib/domain";
 import { isAuthImplicitGrantRedirectError } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
@@ -338,6 +347,105 @@ function CharacterChoice({
     </div>
   );
 }
+// A place from the device's GPS is named "Near <city>" or "Current location".
+function isGpsCity(city: string) {
+  return city === "Current location" || city.startsWith("Near ");
+}
+// Reads the device's position once; the browser asks for permission first.
+function locate(found: (place: Place) => void, failed: () => void) {
+  if (!navigator.geolocation) return failed();
+  navigator.geolocation.getCurrentPosition(
+    (pos) => found(gpsPlace(pos.coords.latitude, pos.coords.longitude)),
+    failed,
+    { enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 },
+  );
+}
+// GPS first, then a search over every known city; without a search it
+// suggests the cities nearest to the chosen place.
+function CityPicker({
+  value,
+  pick,
+  useGps,
+}: {
+  value: Pick<Settings, "city" | "latitude" | "longitude">;
+  pick: (place: Place) => void;
+  useGps: () => void;
+}) {
+  const [query, setQuery] = useState("");
+  const results = query.trim() ? searchCities(query) : nearestCities(value, 5);
+  return (
+    <>
+      <label className="city-search">
+        <Search size={16} aria-hidden="true" />
+        <input
+          type="search"
+          aria-label="Search cities"
+          placeholder="Search cities"
+          autoComplete="off"
+          enterKeyHint="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={(e) => {
+            // Enter picks the best match instead of submitting the form.
+            if (e.key !== "Enter") return;
+            e.preventDefault();
+            if (query.trim() && results[0]) {
+              pick(results[0]);
+              setQuery("");
+            }
+          }}
+        />
+      </label>
+      <div className="city-list" role="radiogroup" aria-label="Prayer location">
+        <button
+          type="button"
+          role="radio"
+          aria-checked={isGpsCity(value.city)}
+          onClick={useGps}
+        >
+          <span>
+            <strong>
+              {isGpsCity(value.city) ? value.city : "Use my current location"}
+            </strong>
+            <small>Most accurate prayer times</small>
+          </span>
+          {isGpsCity(value.city) ? (
+            <Check size={18} />
+          ) : (
+            <LocateFixed size={18} />
+          )}
+        </button>
+        {results.map((c) => (
+          <button
+            key={c.city}
+            type="button"
+            role="radio"
+            aria-checked={value.city === c.city}
+            onClick={() => {
+              pick(c);
+              setQuery("");
+            }}
+          >
+            <span>
+              <strong>{c.city}</strong>
+              <small>
+                {methodLabel(c.method, true)} ·{" "}
+                {c.hanafi ? "Hanafi" : "Standard"} Asr
+              </small>
+            </span>
+            {value.city === c.city && <Check size={18} />}
+          </button>
+        ))}
+        {!results.length && (
+          <p className="muted city-empty">
+            No city by that name yet. Use your current location, or pick the
+            closest city.
+          </p>
+        )}
+      </div>
+    </>
+  );
+}
 export default function Saff() {
   const app = useSaff();
   const online = useOnline();
@@ -527,8 +635,16 @@ export default function Saff() {
   }, []);
   useEffect(() => {
     if (!welcome && userId && !settings.onboarded) {
+      // Untouched defaults start from the device's timezone instead of Lahore.
+      const untouched =
+        settings.city === DEFAULT_SETTINGS.city &&
+        settings.latitude === DEFAULT_SETTINGS.latitude &&
+        settings.longitude === DEFAULT_SETTINGS.longitude;
       setDraft({
         ...settings,
+        ...(untouched
+          ? placeSettings(placeForTimezone(browserTimezone()))
+          : {}),
         name: settings.name === DEFAULT_SETTINGS.name ? "" : settings.name,
       });
       setSheet((current) => current ?? "onboarding");
@@ -1976,63 +2092,23 @@ export default function Saff() {
                 <div className="section-title">
                   <h3>Where do you pray?</h3>
                 </div>
-                <div className="city-list" role="radiogroup">
-                  <button
-                    type="button"
-                    role="radio"
-                    aria-checked={draft.city === "Current location"}
-                    onClick={() => {
-                      if (!navigator.geolocation) {
-                        notify("Location unavailable. Choose a city below.");
-                        return;
-                      }
-                      navigator.geolocation.getCurrentPosition(
-                        (pos) =>
-                          setDraft((d) => ({
-                            ...d,
-                            latitude: pos.coords.latitude,
-                            longitude: pos.coords.longitude,
-                            city: "Current location",
-                            timezone:
-                              Intl.DateTimeFormat().resolvedOptions().timeZone,
-                          })),
-                        () =>
-                          notify("Location unavailable. Choose a city below."),
-                      );
-                    }}
-                  >
-                    <span>
-                      <strong>Use my current location</strong>
-                      <small>Most accurate prayer times</small>
-                    </span>
-                    {draft.city === "Current location" ? (
-                      <Check size={18} />
-                    ) : (
-                      <LocateFixed size={18} />
-                    )}
-                  </button>
-                  {CITIES.map((c) => (
-                    <button
-                      key={c.city}
-                      type="button"
-                      role="radio"
-                      aria-checked={draft.city === c.city}
-                      onClick={() => setDraft((d) => ({ ...d, ...c }))}
-                    >
-                      <span>
-                        <strong>{c.city}</strong>
-                        <small>
-                          {c.method} method · {c.hanafi ? "Hanafi" : "Standard"}{" "}
-                          Asr
-                        </small>
-                      </span>
-                      {draft.city === c.city && <Check size={18} />}
-                    </button>
-                  ))}
-                </div>
+                <CityPicker
+                  value={draft}
+                  pick={(c) => setDraft((d) => ({ ...d, ...placeSettings(c) }))}
+                  useGps={() =>
+                    locate(
+                      (place) =>
+                        setDraft((d) => ({ ...d, ...placeSettings(place) })),
+                      () =>
+                        notify("Location unavailable. Choose a city below."),
+                    )
+                  }
+                />
                 <p className="fine-print">
-                  You can fine-tune the calculation method and reminders later
-                  in settings.
+                  {methodLabel(draft.method, true)} method ·{" "}
+                  {draft.hanafi ? "Hanafi" : "Standard"} Asr, chosen for your
+                  region. You can change them and your reminders later in
+                  settings.
                 </p>
                 <button className="primary full" disabled={pending}>
                   Start my journey <ArrowRight size={17} />

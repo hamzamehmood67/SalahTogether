@@ -2018,6 +2018,25 @@ small {
 .city-list > button > svg {
   color: var(--gold);
 }
+/* The city search above the list: the icon sits inside the field. */
+.sheet label.city-search {
+  position: relative;
+  margin: 15px 0 0;
+}
+.sheet label.city-search > svg {
+  position: absolute;
+  left: 14px;
+  top: 15px;
+  color: var(--muted);
+  pointer-events: none;
+}
+.sheet label.city-search input {
+  padding-left: 40px;
+}
+.city-list .city-empty {
+  font-size: 11px;
+  margin: 15px 5px 0;
+}
 .sheet .fine-print {
   color: var(--muted);
   font-size: 10px;
