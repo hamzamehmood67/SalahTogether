@@ -13,7 +13,7 @@ Open http://localhost:3000. Visitors see the welcome screen and sign in with a c
 
 ## Connect your backend
 
-1. **Create a Supabase project.** In its SQL Editor, run each file in [`supabase/migrations`](supabase/migrations) once, in filename order, on a fresh project: first [`202609290001_saff.sql`](supabase/migrations/202609290001_saff.sql) (tables, signup trigger, permissions, RPCs, prayer-record Realtime publication), then [`202610130001_mvp.sql`](supabase/migrations/202610130001_mvp.sql) (first-run flag, account deletion, device hand-over for push), then [`202610150001_circle_admin.sql`](supabase/migrations/202610150001_circle_admin.sql) (the circle admin decides whether members can invite), then [`202610160001_characters.sql`](supabase/migrations/202610160001_characters.sql) (each person's male or female character, shown to their circles), then [`202612210001_abuse_limits.sql`](supabase/migrations/202612210001_abuse_limits.sql) (10-character invite codes, a limit on wrong invite codes, caps on circles, members and nudges, a 400-day floor on recorded prayers, and settings stored from known keys only). None inserts sample prayers or circles. On an existing project, run only the files it does not have yet, in order. Never rerun a file that has already been applied.
+1. **Create a Supabase project.** In its SQL Editor, run each file in [`supabase/migrations`](supabase/migrations) once, in filename order, on a fresh project: first [`202609290001_saff.sql`](supabase/migrations/202609290001_saff.sql) (tables, signup trigger, permissions, RPCs, prayer-record Realtime publication), then [`202610130001_mvp.sql`](supabase/migrations/202610130001_mvp.sql) (first-run flag, account deletion, device hand-over for push), then [`202610150001_circle_admin.sql`](supabase/migrations/202610150001_circle_admin.sql) (the circle admin decides whether members can invite), then [`202610160001_characters.sql`](supabase/migrations/202610160001_characters.sql) (each person's male or female character, shown to their circles), then [`202612210001_abuse_limits.sql`](supabase/migrations/202612210001_abuse_limits.sql) (10-character invite codes, a limit on wrong invite codes, caps on circles, members and nudges, a 400-day floor on recorded prayers, and settings stored from known keys only), then [`202612210002_worker.sql`](supabase/migrations/202612210002_worker.sql) (reminder worker indexes, cleanup of old schedule rows and jobs, a run lease, and expiry of jobs that failed three times). None inserts sample prayers or circles. On an existing project, run only the files it does not have yet, in order. Never rerun a file that has already been applied.
 2. **Connect the app.** From the project's **Connect** dialog, copy the project URL and publishable key (`sb_publishable_...`; a legacy anon key also works). Create `.env.local` in this repository's root:
 
    ```dotenv
@@ -30,7 +30,7 @@ Open http://localhost:3000. Visitors see the welcome screen and sign in with a c
 
 5. **Set up email delivery.** Supabase's default sender only delivers to project-team email addresses and has restrictive test limits. Configure custom SMTP under Authentication before inviting family/friends. This is required for external users, even during an MVP pilot. Use your SMTP provider's verified sender, host, port, username, and password. Templates kept at the SMTP provider (Resend, for example) are not used: Supabase fills in the templates from step 4 and only hands the finished email to SMTP. Under Authentication → Rate Limits, raise the hourly email limit, which starts low, before a group signs up together; when it is reached the app tells people to try again in a few minutes. [Official SMTP guide](https://supabase.com/docs/guides/auth/auth-smtp) · [Email-link sign-in](https://supabase.com/docs/guides/auth/auth-email-passwordless) · [Redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls).
 6. **Restart and sign in.** Restart `npm run dev`, choose **Continue individually**, enter your email, and type the code from the email (or open its link). A first-run sheet asks for your name and location; the defaults are Lahore, Karachi calculation method, and Hanafi Asr. Record a prayer, reload, and confirm it remains. Then create a circle, open its **⋯ → Invite to …** on the Circles tab, and open the invite link from a second account to verify sharing.
-7. **Deploy when ready.** Set the same public environment variables on your Node-capable host before building. Public variables are bundled at build time, so rebuild after changing them. For reminders, complete the optional setup below.
+7. **Deploy when ready.** Vercel is the primary host (below); `deploy/` holds a self-hosted alternative. Public variables are bundled at build time, so rebuild after changing them. For reminders, complete the setup under “Push and background reminders”.
 
 There is no Supabase seed data to delete. The former sample history existed only in browser storage. If you manually created test users or records in a hosted project, review those separately before deleting anything.
 
@@ -41,13 +41,14 @@ Production runs on Vercel at `https://saff.aixeltech.com`, operated by Aixel Tec
 1. **Environment variables** (Project → Settings → Environment Variables, Production): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `NEXT_PUBLIC_SITE_URL=https://saff.aixeltech.com`, `NEXT_PUBLIC_CONTACT_EMAIL` (defaults to `support@aixeltech.com`), and the server-only `SUPABASE_SERVICE_ROLE_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT=mailto:support@aixeltech.com` and `CRON_SECRET`. `NEXT_PUBLIC_*` values are inlined at build time, so redeploy after changing one. Keep the same VAPID keys across domains.
 2. **Domain**: add `saff.aixeltech.com` under Project → Settings → Domains and create the DNS record Vercel shows (a `CNAME` for `saff`). Keep any old domain on the project as a permanent redirect to the new one, so existing invite links keep working.
 3. **Supabase**: in Authentication → URL Configuration, set Site URL to `https://saff.aixeltech.com` and add it to Redirect URLs, then paste both templates from `supabase/templates` again (step 4 above).
-4. **Reminders** need a scheduler that calls the worker; see [Push and background reminders](#push-and-background-reminders).
+4. **Reminders** need a scheduler that calls the worker every minute: use Supabase Cron (see [Push and background reminders](#push-and-background-reminders)). Do not add a Vercel cron: Vercel's Hobby plan does not allow per-minute crons, and Supabase Cron works on every plan. The route declares `maxDuration = 60` and stops starting new work after 45 s.
+5. **Smoke test** with two accounts: sign in by code, finish setup, record a prayer, share an invite link, join from the second account, enable notifications, and send a nudge.
 
 Sign-in sessions and push subscriptions belong to an origin, so after a domain change people sign in again and turn notifications back on once. The build serves `/robots.txt`, `/sitemap.xml`, `/manifest.webmanifest` and a generated `/opengraph-image` from `NEXT_PUBLIC_SITE_URL`. For store listings, use `/privacy`, `/terms` and `/delete-account` on that domain.
 
 ## Deploy to your own server
 
-Requirements: Node.js 20.9 or newer, a domain pointed at the server, and HTTPS (push notifications and installation require it). The `deploy/` folder has a ready setup for a Linux server with systemd, [Caddy](https://caddyserver.com) for automatic HTTPS, and cron; any other HTTPS reverse proxy or process manager works too.
+This is the alternative to Vercel. Requirements: Node.js 20.9 or newer, a domain pointed at the server, and HTTPS (push notifications and installation require it). The `deploy/` folder has a ready setup for a Linux server with systemd, [Caddy](https://caddyserver.com) for automatic HTTPS, and cron; any other HTTPS reverse proxy or process manager works too.
 
 1. **Install and build** as a dedicated `saff` user in `/opt/saff`:
 
@@ -76,22 +77,27 @@ For the Play Store listing, use `https://YOUR_DOMAIN/privacy` as the privacy pol
 
 Generate a VAPID pair using `npx web-push generate-vapid-keys`. Set `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `SUPABASE_SERVICE_ROLE_KEY`, and a random `CRON_SECRET` in the web host. Use an HTTPS origin in production. After first-run setup, every visit offers notifications until this device has them on for the account (**Not now** rests it until the next visit; a browser that blocked them is shown how to allow them); accepting registers the device and turns on reminders for all five prayers and gentle nudges. They can be changed later in Settings (device notifications, prayers, reminder offset, nudges).
 
-Invoke `GET /api/jobs/reminders` every minute with `Authorization: Bearer <CRON_SECRET>`. Use Supabase Cron with pg_net, keeping the URL and secret in Supabase Vault; do not commit real values:
+Invoke `GET /api/jobs/reminders` every minute with `Authorization: Bearer <CRON_SECRET>`. Without it, reminders never send and every nudge fails with “Prayer times are being prepared”. On Vercel, use Supabase Cron with pg_net, keeping the URL and secret in Supabase Vault; do not commit real values. Enable the Cron (pg_cron), pg_net, and Vault extensions under Database → Extensions first, then run this once in the SQL Editor:
 
 ```sql
--- Create Vault secrets named saff_site_url and saff_cron_secret first.
+-- Store the site origin (no trailing slash) and the same CRON_SECRET as on Vercel.
+select vault.create_secret('https://YOUR_DOMAIN', 'saff_site_url');
+select vault.create_secret('YOUR_CRON_SECRET', 'saff_cron_secret');
 select cron.schedule('saff-reminders', '* * * * *', $$
   select net.http_get(
     url := (select decrypted_secret from vault.decrypted_secrets where name='saff_site_url') || '/api/jobs/reminders',
     headers := jsonb_build_object('Authorization', 'Bearer ' ||
-      (select decrypted_secret from vault.decrypted_secrets where name='saff_cron_secret'))
+      (select decrypted_secret from vault.decrypted_secrets where name='saff_cron_secret')),
+    timeout_milliseconds := 55000
   );
 $$);
 ```
 
-Enable the Cron/pg_cron, pg_net, and Vault extensions first. An optional Edge Function bridge is provided in `supabase/functions/reminders`; deploy it with platform JWT verification disabled only when using its mandatory `CRON_SECRET` check, then schedule it with that bearer secret. Direct scheduling of the web endpoint is sufficient.
+pg_net gives up after 5 s by default, which would cut a run short; `timeout_milliseconds := 55000` lets it wait for the worker. To change the schedule later, run `select cron.unschedule('saff-reminders');` and schedule it again. Check runs with `select * from net._http_response order by created desc limit 10;` (a 200 body reports `scheduled`, `updated`, `sent`, `expired`, `failed`, `profileErrors`, `errors`, `partial` and `cleaned`; `skipped` means the previous run still held the lease). On a self-hosted server, `deploy/saff-reminders.cron` does the same job. An optional Edge Function bridge is provided in `supabase/functions/reminders`; deploy it with platform JWT verification disabled only when using its mandatory `CRON_SECRET` check, then schedule it with that bearer secret. Direct scheduling of the web endpoint is sufficient.
 
-The worker calculates current/next-day times, creates unique delivery jobs, claims jobs with recoverable leases, respects current recipient preferences and circle membership, skips recorded prayers and stale reminders, retries transient failures, and removes expired subscriptions. Device delivery is best effort. The same prayer tag collapses duplicate browser notifications. Monitor worker responses and `notification_jobs` (`status`, `attempts`, `last_error`). This initial worker is intended for a small pilot; batch profiles and move scheduling into a dedicated queue before significant scale.
+Each run takes a 50-second lease (`try_worker_lease`) so overlapping calls exit early. It first sends jobs that are already due, then pages through every profile by id (1000 at a time), computes today's and tomorrow's times, writes only schedule rows that are missing or changed, and enqueues the reminders due within the next hour, in batches. It then claims due jobs in batches of 100 with recoverable 5-minute leases, looks up the batch's preferences, circle memberships, recorded prayers and devices in a few queries, and sends with at most 16 pushes in flight. It respects current recipient preferences and circle membership, skips recorded prayers and reminders more than 15 minutes stale, retries transient failures up to three attempts, and removes subscriptions the push service reports gone (404/410). A profile that fails is skipped and counted rather than failing the run. New work stops at 45 s; profiles not reached are covered by the next run, which starts at a random point. Finally `cleanup_notifications` deletes schedule rows older than 3 days and jobs older than 14 days. Device delivery is best effort. The same prayer tag collapses duplicate browser notifications. Monitor worker responses and `notification_jobs` (`status`, `attempts`, `last_error`). One run handles tens of thousands of profiles; beyond that, move scheduling into a dedicated queue.
+
+The code runs before `202612210002_worker.sql` is applied: without its functions the worker logs a warning once and runs without the lease and cleanup.
 
 ## Data and visibility
 
