@@ -68,6 +68,8 @@ import {
   nearestCities,
   searchCities,
   gpsPlace,
+  cityInTimezone,
+  clockDiffers,
 } from "@/lib/domain";
 import { isAuthImplicitGrantRedirectError } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
@@ -312,6 +314,23 @@ function Countdown({ target }: { target: number }) {
     .map((n) => String(n).padStart(2, "0"))
     .join(":");
 }
+// When the device's clock moves to another UTC offset than the saved place
+// (travel), Today offers to update once; "Not now" lasts the visit for that zone.
+const TRAVEL_LATER_KEY = "saff-travel-later:";
+function travelPostponed(user: string, zone: string) {
+  try {
+    return sessionStorage.getItem(TRAVEL_LATER_KEY + user) === zone;
+  } catch {
+    return false;
+  }
+}
+function postponeTravel(user: string, zone: string) {
+  try {
+    sessionStorage.setItem(TRAVEL_LATER_KEY + user, zone);
+  } catch {
+    /* Without storage the offer simply returns on reload. */
+  }
+}
 // Each person's character; a sleepy crescent stands in until they choose.
 function characterArt(gender?: Gender | null) {
   return "/avatars/" + (gender || "neutral") + ".svg";
@@ -520,6 +539,10 @@ export default function Saff() {
       after: typeof sheet;
       act: () => Promise<void>;
     } | null>(null),
+    // The device's timezone, while it is offered to replace the saved place.
+    [travel, setTravel] = useState<{ zone: string; place?: Place } | null>(
+      null,
+    ),
     // A prayer marked after its time waits here for the honesty check.
     [late, setLate] = useState<{
       prayer: Prayer;
@@ -692,6 +715,30 @@ export default function Saff() {
     invited,
     characterStep,
   ]);
+  useEffect(() => {
+    if (!ready || !userId || welcome || (!settings.onboarded && !skippedSetup))
+      return setTravel(null);
+    const zone = browserTimezone();
+    setTravel(
+      clockDiffers(settings.timezone, zone) && !travelPostponed(userId, zone)
+        ? { zone, place: cityInTimezone(zone) }
+        : null,
+    );
+  }, [
+    ready,
+    userId,
+    welcome,
+    settings.onboarded,
+    skippedSetup,
+    settings.timezone,
+  ]);
+  function moveTo(place: Place) {
+    run(async () => {
+      await app.saveSettings({ ...settings, ...placeSettings(place) });
+      setTravel(null);
+      notify("Prayer times set for " + place.city.replace(/^Near /, "near "));
+    });
+  }
   const today = dateKey(now, settings.timezone);
   const times = useMemo(() => prayerTimes(settings, today), [settings, today]);
   const done = countDay(records, today);
@@ -1793,6 +1840,46 @@ export default function Saff() {
           </button>
         )}
       </main>
+      {travel && userId && tab === "today" && !sheet && !toast && (
+        <div
+          className="toast travel-offer"
+          role="region"
+          aria-label="Update prayer location"
+        >
+          <MapPin size={22} aria-hidden="true" />
+          <p>
+            This device is on{" "}
+            {travel.place?.city.split(",")[0] ??
+              travel.zone.split("/").pop()?.replace(/_/g, " ")}{" "}
+            time. Prayer times are still for {settings.city}.
+          </p>
+          <div>
+            <button
+              className="update"
+              disabled={pending}
+              onClick={() =>
+                travel.place
+                  ? moveTo(travel.place)
+                  : locate(moveTo, () =>
+                      notify("Location unavailable. Choose a city instead."),
+                    )
+              }
+            >
+              {travel.place
+                ? "Update to " + travel.place.city
+                : "Use my location"}
+            </button>
+            <button
+              onClick={() => {
+                postponeTravel(userId, travel.zone);
+                setTravel(null);
+              }}
+            >
+              Not now
+            </button>
+          </div>
+        </div>
+      )}
       <AnimatePresence>
         {toast &&
           (sheet ||
