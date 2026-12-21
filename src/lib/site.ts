@@ -4,5 +4,6 @@ export const SITE_URL = (
   process.env.NEXT_PUBLIC_SITE_URL || "https://saff.aixeltech.com"
 ).replace(/\/+$/, "");
 export const COMPANY = "Aixel Tech";
-export const CONTACT_EMAIL =
-  process.env.NEXT_PUBLIC_CONTACT_EMAIL || "hello@aixeltech.com";
+// Aixel Tech's official address, fixed in code so no deployment setting can show
+// another one on the legal pages or send another one to push services.
+export const CONTACT_EMAIL = "hello@aixeltech.com";
