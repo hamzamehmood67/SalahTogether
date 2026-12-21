@@ -122,6 +122,10 @@ Times come from [`adhan`](https://github.com/batoulapps/adhan-js) for the saved 
 
 Qatar and Kuwait have their own methods, which `save_settings` does not accept; Umm al-Qura and MWL are the closest. **Use my current location** (setup, Settings, and Today's location sheet) saves the GPS position, the browser's timezone and that timezone's method, and names it "Near <city>" when a known city is within 60 km. No location leaves the device except to your own Supabase project. Settings can still set any method, Asr school, name or coordinates by hand. When the browser's clock is on a different UTC offset than the saved place, Today offers a one-tap update to the device's timezone (once per visit). Above 48° latitude, Fajr and Isha use adhan's recommended high-latitude rule (a seventh of the night), so summer Isha stays before midnight.
 
+### Qibla and Hijri date
+
+Both are computed on the device; nothing new is stored. The **Qibla** button beside Today's location opens the great-circle bearing to the Kaaba from the saved coordinates (adhan's `Qibla`), in degrees clockwise from true north, with the distance to Makkah. On phones that share a compass heading, **Use live compass** turns the dial with the phone (iOS asks for motion access from that tap; Android Chrome uses `deviceorientationabsolute`); otherwise the sheet tells people to point the top of the phone north and follow the arrow. Phone compasses report magnetic north and drift near metal, so the live dial can be off by a few degrees (more where magnetic declination is large, such as the US east coast). Today's date shows the weekday and the Umm al-Qura Hijri date for the saved timezone's civil day; browsers without that calendar show the Gregorian day instead. The Hijri day changes at midnight, not at Maghrib, and local moon sightings can differ from Umm al-Qura by a day.
+
 Accounts that have not finished setup keep the database default (Lahore, Karachi, Hanafi) until they choose; that default is shared by `DEFAULT_SETTINGS`, the `profiles.settings` column default and the reminder worker.
 
 ## Data and visibility
@@ -141,7 +145,7 @@ npm run build
 npm run test:e2e
 ```
 
-Playwright uses locally installed Google Chrome. Alternatively install Playwright Chromium and remove `channel: 'chrome'` from its config. Browser tests use a separate server on port 3100 and intercept Supabase requests with test-only fixtures. They cover sign-in gating, removal of legacy demo storage, empty accounts, load failures/retry, sign-out, mobile/desktop overflow, navigation, persistence, circle creation, goals, and settings. They do not contact your hosted database. For production, additionally test the migration against your Supabase staging project with two members, an outsider, and overlapping circles; verify direct read denial, leaving, duplicate nudges, and worker retry behavior.
+Playwright uses locally installed Google Chrome. Alternatively install Playwright Chromium and remove `channel: 'chrome'` from its config. Browser tests use a separate server on port 3100 and intercept Supabase requests with test-only fixtures. They cover sign-in gating, removal of legacy demo storage, empty accounts, load failures/retry, sign-out, mobile/desktop overflow, navigation, persistence, circle creation, goals, settings, and the Qibla sheet with a simulated compass. They do not contact your hosted database. For production, additionally test the migration against your Supabase staging project with two members, an outsider, and overlapping circles; verify direct read denial, leaving, duplicate nudges, and worker retry behavior.
 
 ## MVP boundaries
 
