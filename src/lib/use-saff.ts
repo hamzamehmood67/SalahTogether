@@ -2,6 +2,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { supabase } from "./supabase";
 import { detachDevice } from "./push";
+import { friendlyError, UserError } from "./errors";
 import {
   DEFAULT_SETTINGS,
   Settings,
@@ -19,14 +20,27 @@ export function useSaff() {
     [error, setError] = useState(""),
     [welcome, setWelcome] = useState(true);
   const identity = useRef<string | null>(null);
+  // Loads are numbered so only the newest answer applies. Writes in flight
+  // (and the moment each starts or ends, `writeMark`) void any dashboard
+  // fetched before them, so an older answer never overwrites a fresh tap.
+  const loadSeq = useRef(0),
+    writes = useRef(0),
+    writeMark = useRef(0);
   const load = useCallback(async (id: string) => {
-    if (!supabase) throw new Error("Supabase has not been configured.");
+    if (!supabase)
+      throw new UserError(
+        "Sign-in is temporarily unavailable. Please try again later.",
+      );
+    const seq = ++loadSeq.current,
+      mark = writeMark.current;
     const { data, error } = await supabase.rpc("get_dashboard");
     if (identity.current !== id) return;
+    if (seq !== loadSeq.current) return;
+    if (writes.current > 0 || mark !== writeMark.current) return;
     if (error) throw error;
     if (!data?.settings)
-      throw new Error(
-        "Your account could not be loaded. Check the database setup and try again.",
+      throw new UserError(
+        "Your account could not be loaded. Please try again in a moment.",
       );
     setSettings({ ...DEFAULT_SETTINGS, ...data.settings });
     setRecords(data.records || []);
@@ -63,7 +77,7 @@ export function useSaff() {
       try {
         if (id) await load(id);
       } catch (e) {
-        if (active && identity.current === id) setError((e as Error).message);
+        if (active && identity.current === id) setError(friendlyError(e));
       } finally {
         if (active) setReady(true);
       }
@@ -81,13 +95,13 @@ export function useSaff() {
       .getSession()
       .then(({ error }) => {
         if (active && error) {
-          setError(error.message);
+          setError(friendlyError(error));
           setReady(true);
         }
       })
       .catch((e) => {
         if (active) {
-          setError(e.message);
+          setError(friendlyError(e));
           setReady(true);
         }
       });
@@ -99,20 +113,45 @@ export function useSaff() {
   }, [load]);
   useEffect(() => {
     if (!supabase || !userId || welcome) return;
-    const refresh = () => load(userId).catch((e) => setError(e.message));
-    const timer = setInterval(refresh, 15000);
-    window.addEventListener("focus", refresh);
+    // Background refreshes stay quiet: a failure (offline, say) keeps what is
+    // on screen, and the next refresh tries again.
+    let last = 0,
+      soon: ReturnType<typeof setTimeout> | undefined;
+    const visible = () => document.visibilityState === "visible";
+    const refresh = () => {
+      clearTimeout(soon);
+      soon = undefined;
+      last = Date.now();
+      load(userId).catch((e) => console.warn("Background refresh failed", e));
+    };
+    // Coming back to the app (focus and visibility often fire together).
+    const resume = () => {
+      if (visible() && Date.now() - last > 2000) refresh();
+    };
+    const timer = setInterval(() => {
+      if (visible()) refresh();
+    }, 60000);
+    // A burst of Realtime changes becomes one refresh; hidden tabs catch up on return.
+    const changed = () => {
+      if (visible() && !soon) soon = setTimeout(refresh, 1000);
+    };
+    window.addEventListener("focus", resume);
+    window.addEventListener("online", refresh);
+    document.addEventListener("visibilitychange", resume);
     const channel = supabase
       .channel("records")
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "prayer_records" },
-        refresh,
+        changed,
       )
       .subscribe();
     return () => {
       clearInterval(timer);
-      window.removeEventListener("focus", refresh);
+      clearTimeout(soon);
+      window.removeEventListener("focus", resume);
+      window.removeEventListener("online", refresh);
+      document.removeEventListener("visibilitychange", resume);
       supabase?.removeChannel(channel);
     };
   }, [userId, welcome, load]);
