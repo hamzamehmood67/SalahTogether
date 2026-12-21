@@ -1,5 +1,11 @@
 "use client";
-import { useEffect, useState, useRef, useMemo } from "react";
+import {
+  useEffect,
+  useState,
+  useRef,
+  useMemo,
+  useSyncExternalStore,
+} from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
   Sunrise,
@@ -56,7 +62,14 @@ import {
 } from "@/lib/domain";
 import { isAuthImplicitGrantRedirectError } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
-import { PushState, pushState, enablePush, disablePush } from "@/lib/push";
+import {
+  PushState,
+  pushState,
+  enablePush,
+  disablePush,
+  NotificationsDeclined,
+} from "@/lib/push";
+import { friendlyError, UserError } from "@/lib/errors";
 import TodayReference from "./reference/today";
 import CircleReference from "./reference/circle";
 import CirclesPage from "./circles-page";
@@ -258,6 +271,38 @@ function postponeNotify(user: string) {
     /* Without storage the offer simply returns on reload. */
   }
 }
+// The browser's own idea of being online, kept in step with its events.
+function subscribeOnline(update: () => void) {
+  window.addEventListener("online", update);
+  window.addEventListener("offline", update);
+  return () => {
+    window.removeEventListener("online", update);
+    window.removeEventListener("offline", update);
+  };
+}
+function useOnline() {
+  return useSyncExternalStore(
+    subscribeOnline,
+    () => navigator.onLine,
+    () => true,
+  );
+}
+// The countdown to the next prayer ticks by itself, so only it redraws each second.
+function Countdown({ target }: { target: number }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  const seconds = Math.max(0, Math.floor((target - now) / 1000));
+  return [
+    Math.floor(seconds / 3600),
+    Math.floor(seconds / 60) % 60,
+    seconds % 60,
+  ]
+    .map((n) => String(n).padStart(2, "0"))
+    .join(":");
+}
 // Each person's character; a sleepy crescent stands in until they choose.
 function characterArt(gender?: Gender | null) {
   return "/avatars/" + (gender || "neutral") + ".svg";
@@ -295,6 +340,7 @@ function CharacterChoice({
 }
 export default function Saff() {
   const app = useSaff();
+  const online = useOnline();
   const { settings, records, circles, ready, welcome, userId } = app;
   const [tab, setTab] = useState<Tab>("today"),
     [sheet, setSheet] = useState<
@@ -313,6 +359,7 @@ export default function Saff() {
       | "notify"
       | "character"
       | "honesty"
+      | "confirm"
     >(null),
     [now, setNow] = useState(new Date()),
     [toast, setToast] = useState(""),
@@ -320,6 +367,8 @@ export default function Saff() {
     [badgeFlip, setBadgeFlip] = useState(0),
     [nudged, setNudged] = useState<Record<string, boolean>>({}),
     [pending, setPending] = useState(false),
+    // Prayers whose tap is still saving ("fajr|2026-09-29"); others stay tappable.
+    [saving, setSaving] = useState<string[]>([]),
     [circleId, setCircleId] = useState(""),
     [badgeId, setBadgeId] = useState("year"),
     [period, setPeriod] = useState<"week" | "month">("week"),
@@ -333,6 +382,8 @@ export default function Saff() {
     [draft, setDraft] = useState<Settings>(settings),
     [pickedOrb, setPickedOrb] = useState<number | null>(null),
     [devicePush, setDevicePush] = useState<PushState>("off"),
+    // Why turning notifications on failed; the offer stays open to try again.
+    [notifyError, setNotifyError] = useState(""),
     [invited, setInvited] = useState(""),
     [skippedSetup, setSkippedSetup] = useState(false),
     [codeSent, setCodeSent] = useState(false),
@@ -351,6 +402,16 @@ export default function Saff() {
     [characterStep, setCharacterStep] = useState<"checking" | "offer" | "done">(
       "checking",
     ),
+    // A destructive action waits here for an in-app confirmation.
+    [confirming, setConfirming] = useState<{
+      title: string;
+      text: string;
+      action: string;
+      // The sheet to return to on Cancel, and the one to show once done.
+      back: typeof sheet;
+      after: typeof sheet;
+      act: () => Promise<void>;
+    } | null>(null),
     // A prayer marked after its time waits here for the honesty check.
     [late, setLate] = useState<{
       prayer: Prayer;
@@ -358,7 +419,8 @@ export default function Saff() {
       reminder: number;
     } | null>(null);
   const invitePrompted = useRef(false),
-    lateCount = useRef(0);
+    lateCount = useRef(0),
+    savingNow = useRef(new Set<string>());
   useEffect(() => {
     setSheet(null);
     setNudged({});
@@ -380,13 +442,17 @@ export default function Saff() {
     }
     let active = true;
     // Any device that could receive push but is not set up for this account,
-    // including one where notifications were blocked (it explains how to allow them).
+    // including one where notifications were blocked (it explains how to allow them)
+    // and an iPhone browser tab (it explains adding Saff to the Home Screen).
     pushState(supabase)
       .then((state) => {
         if (!active) return;
         setDevicePush(state);
+        setNotifyError("");
         setNotifyStep(
-          state === "off" || state === "blocked" ? "offer" : "done",
+          state === "off" || state === "blocked" || state === "install"
+            ? "offer"
+            : "done",
         );
       })
       .catch(() => active && setNotifyStep("done"));
@@ -451,7 +517,7 @@ export default function Saff() {
       notify(
         error.details?.code === "otp_expired"
           ? "That sign-in link has expired or was already used. Enter your email for a new code."
-          : error.message,
+          : "That sign-in link didn’t work. Enter your email for a new code.",
       );
       open("auth");
     });
@@ -522,17 +588,6 @@ export default function Saff() {
     nextIndex < 0
       ? prayerTimes(settings, shiftDate(today, 1)).fajr
       : times[PRAYERS[nextIndex]];
-  const seconds = Math.max(
-    0,
-    Math.floor((nextPrayer.getTime() - now.getTime()) / 1000),
-  );
-  const countdown = [
-    Math.floor(seconds / 3600),
-    Math.floor(seconds / 60) % 60,
-    seconds % 60,
-  ]
-    .map((n) => String(n).padStart(2, "0"))
-    .join(":");
   const circle = circles.find((c) => c.id === circleId) || circles[0];
   const allBadges = useMemo(
     () => badges(records, today, circles),
@@ -541,11 +596,26 @@ export default function Saff() {
   const selectedBadge = allBadges.find((b) => b.id === badgeId) || allBadges[0];
   const earned = allBadges.filter((b) => b.have >= b.need).length;
   useEffect(() => {
-    setNow(new Date());
-    const timer = setInterval(() => setNow(new Date()), 1000);
+    // Prayer times fall on whole minutes, so the rest of the screen only needs
+    // the clock at each minute's turn (the countdown keeps its own seconds).
+    let timer: ReturnType<typeof setTimeout>;
+    const tick = () => {
+      clearTimeout(timer);
+      const at = new Date();
+      setNow(at);
+      timer = setTimeout(tick, 60000 - (at.getTime() % 60000) + 50);
+    };
+    const wake = () => {
+      if (document.visibilityState === "visible") tick();
+    };
+    tick();
+    document.addEventListener("visibilitychange", wake);
     if ("serviceWorker" in navigator)
       navigator.serviceWorker.register("/sw.js").catch(() => {});
-    return () => clearInterval(timer);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", wake);
+    };
   }, []);
   useEffect(() => {
     if (toast) {
@@ -600,13 +670,13 @@ export default function Saff() {
     try {
       await fn();
     } catch (e) {
-      notify((e as Error).message || "Something went wrong. Please try again.");
+      notify(friendlyError(e, { online: navigator.onLine }));
     } finally {
       setPending(false);
     }
   }
   async function toggle(prayer: Prayer, day = today) {
-    if (pending) return;
+    if (savingNow.current.has(prayer + "|" + day)) return;
     // Marking a prayer after its time asks first; unmarking never does.
     if (
       !records.some((r) => r.date === day && r.prayer === prayer) &&
@@ -623,7 +693,12 @@ export default function Saff() {
     await record(prayer, day);
   }
   async function record(prayer: Prayer, day: string) {
-    await run(async () => {
+    // A second tap on the same prayer waits; taps on other prayers save alongside.
+    const key = prayer + "|" + day;
+    if (savingNow.current.has(key)) return;
+    savingNow.current.add(key);
+    setSaving([...savingNow.current]);
+    try {
       const added = await app.toggle(prayer, day);
       if (added) {
         setJust(prayer);
@@ -640,7 +715,12 @@ export default function Saff() {
                 : "A small step, kept steadily.")
           : "Prayer unmarked.",
       );
-    });
+    } catch (e) {
+      notify(friendlyError(e, { online: navigator.onLine }));
+    } finally {
+      savingNow.current.delete(key);
+      setSaving([...savingNow.current]);
+    }
   }
   function navigate(next: Tab) {
     setTab(next);
@@ -649,7 +729,9 @@ export default function Saff() {
   }
   async function sendCode() {
     if (!supabase)
-      throw new Error("Sign-in is not available until Supabase is configured.");
+      throw new UserError(
+        "Sign-in is temporarily unavailable. Please try again later.",
+      );
     const { error } = await supabase.auth.signInWithOtp({
       email: email.trim(),
       options: { emailRedirectTo: window.location.origin },
@@ -658,13 +740,15 @@ export default function Saff() {
     // Supabase limits how often one address can be sent a code.
     const wait = error.message.match(/after (\d+) seconds?/i);
     if (wait)
-      throw new Error(
+      throw new UserError(
         `Please wait ${wait[1]} seconds before asking for another code. The last one still works.`,
       );
     if (/rate limit/i.test(error.message))
-      throw new Error(
+      throw new UserError(
         "Too many codes were sent just now. Please try again in a few minutes.",
       );
+    if (/email address|invalid format|validate email/i.test(error.message))
+      throw new UserError("Please check your email address and try again.");
     throw error;
   }
   function finishCharacter() {
@@ -679,18 +763,30 @@ export default function Saff() {
   }
   async function turnOnNotifications() {
     if (!supabase) return;
+    setNotifyError("");
     try {
       // Asks the browser first, inside the tap, then registers this device.
       await enablePush(supabase);
+      // A registered device alone sends nothing: reminders and nudges are account settings.
+      await app.saveSettings({ ...settings, reminders: true, nudges: true });
     } catch (e) {
-      finishNotify();
-      throw e;
+      // Saying no in the browser's prompt rests the offer for this visit.
+      if (e instanceof NotificationsDeclined) {
+        finishNotify();
+        notify(e.message);
+        return;
+      }
+      // Anything else (offline, say) can be tried again from the same sheet.
+      setNotifyError(friendlyError(e, { online: navigator.onLine }));
+      return;
     }
-    // A registered device alone sends nothing: reminders and nudges are account settings.
-    await app.saveSettings({ ...settings, reminders: true, nudges: true });
     setDevicePush("on");
     finishNotify();
     notify("Reminders are on. You can change this in Settings.");
+  }
+  function confirmFirst(request: NonNullable<typeof confirming>) {
+    setConfirming(request);
+    setSheet("confirm");
   }
   function open(type: typeof sheet) {
     setDraft(settings);
@@ -947,7 +1043,7 @@ export default function Saff() {
         ? "COMING UP"
         : "NOW · SINCE " + timeLabel(times[activePrayer], settings.timezone),
     nextName: NAMES[nextIndex < 0 ? 0 : nextIndex],
-    countdown,
+    countdown: <Countdown target={nextPrayer.getTime()} />,
     pct:
       currentIndex < 0
         ? 0
@@ -984,7 +1080,7 @@ export default function Saff() {
         done: complete,
         open: !complete && !later,
         later,
-        disabled: pending || later,
+        disabled: later || saving.includes(p + "|" + today),
         pressed: complete,
         status: complete
           ? "Prayed"
@@ -1390,10 +1486,15 @@ export default function Saff() {
       run(async () => {
         const text = `My Saff journey: ${selectedBadge.name} — ${Math.min(selectedBadge.have, selectedBadge.need)} of ${selectedBadge.need} ${selectedBadge.unit}.`;
         if (navigator.share)
-          await navigator.share({
-            title: "Saff · " + selectedBadge.name,
-            text,
-          });
+          await navigator
+            .share({
+              title: "Saff · " + selectedBadge.name,
+              text,
+            })
+            .catch((e: Error) => {
+              // Dismissing the share sheet is not an error.
+              if (e.name !== "AbortError") throw e;
+            });
         else {
           await navigator.clipboard.writeText(text);
           notify("Milestone copied. Share your little moment.");
@@ -1452,6 +1553,11 @@ export default function Saff() {
     );
   return (
     <div className="app-shell">
+      {!online && (
+        <div className="offline-banner" role="status">
+          You’re offline. Saff will catch up when you reconnect.
+        </div>
+      )}
       {!welcome && (
         <aside className="sidebar">
           <a
@@ -1591,6 +1697,8 @@ export default function Saff() {
             <motion.div
               className={"toast" + (sheet ? " over-sheet" : "")}
               role="status"
+              // The always-present region below announces it.
+              aria-live="off"
               initial={{ y: 20, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: 10, opacity: 0 }}
@@ -1603,6 +1711,10 @@ export default function Saff() {
             </motion.div>
           )}
       </AnimatePresence>
+      {/* Mounted before any message, so screen readers announce each one. */}
+      <div className="sr-only" aria-live="polite" aria-atomic="true">
+        {toast}
+      </div>
       <AnimatePresence>
         {sheet && sheet !== "location" && (
           <Sheet
@@ -1622,12 +1734,15 @@ export default function Saff() {
                 notify: "Never miss a prayer",
                 character: "Choose your character",
                 honesty: "A gentle check",
+                confirm: confirming?.title || "Are you sure?",
               }[sheet]
             }
             close={() => {
               if (sheet === "onboarding") setSkippedSetup(true);
               if (sheet === "notify") return finishNotify();
               if (sheet === "character") return finishCharacter();
+              if (sheet === "confirm")
+                return setSheet(confirming?.back ?? null);
               setSheet(null);
             }}
           >
@@ -1686,20 +1801,21 @@ export default function Saff() {
                     <button
                       className="text-button full"
                       disabled={pending}
-                      onClick={() => {
-                        if (
-                          !window.confirm(
-                            `Reset the invite code for ${circle.name}? Links already shared will stop working.`,
-                          )
-                        )
-                          return;
-                        run(async () => {
-                          await app.resetInviteCode(circle.id);
-                          notify(
-                            "New invite code ready. Old links no longer work.",
-                          );
-                        });
-                      }}
+                      onClick={() =>
+                        confirmFirst({
+                          title: "Reset invite code?",
+                          text: `Links and codes already shared for ${circle.name} will stop working.`,
+                          action: "Reset code",
+                          back: "circle",
+                          after: "circle",
+                          act: async () => {
+                            await app.resetInviteCode(circle.id);
+                            notify(
+                              "New invite code ready. Old links no longer work.",
+                            );
+                          },
+                        })
+                      }
                     >
                       <RotateCcw size={16} />
                       Reset invite code
@@ -1714,17 +1830,52 @@ export default function Saff() {
                 )}
                 <button
                   className="text-button danger full"
+                  disabled={pending}
                   onClick={() =>
-                    run(async () => {
-                      await app.leaveCircle(circle.id);
-                      setSheet(null);
-                      setCircleView("list");
-                      notify("You left the circle.");
+                    confirmFirst({
+                      title: "Leave " + circle.name + "?",
+                      text:
+                        circle.owner === userId && circle.members.length > 1
+                          ? "You will stop seeing each other’s prayers. The longest-standing member becomes the admin, and you will need a new invite to come back."
+                          : "You will stop seeing each other’s prayers, and you will need an invite to come back.",
+                      action: "Leave circle",
+                      back: "circle",
+                      after: null,
+                      act: async () => {
+                        await app.leaveCircle(circle.id);
+                        setCircleView("list");
+                        notify("You left the circle.");
+                      },
                     })
                   }
                 >
                   <LogOut size={16} />
                   Leave {circle.name}
+                </button>
+              </>
+            )}
+            {sheet === "confirm" && confirming && (
+              <>
+                <p className="muted">{confirming.text}</p>
+                <button
+                  className="primary destructive full"
+                  disabled={pending}
+                  onClick={() =>
+                    run(async () => {
+                      await confirming.act();
+                      setSheet(confirming.after);
+                    })
+                  }
+                >
+                  {confirming.action}
+                </button>
+                <button
+                  autoFocus
+                  className="text-button full"
+                  disabled={pending}
+                  onClick={() => setSheet(confirming.back)}
+                >
+                  Cancel
                 </button>
               </>
             )}
@@ -1790,7 +1941,7 @@ export default function Saff() {
                   e.preventDefault();
                   run(async () => {
                     if (!draft.gender)
-                      throw new Error("Choose male or female.");
+                      throw new UserError("Choose male or female.");
                     await app.saveSettings({ ...draft, onboarded: true });
                     setSheet(null);
                     notify("Assalamu alaikum, " + draft.name.trim() + ".");
@@ -2092,6 +2243,11 @@ export default function Saff() {
                     <BellOff size={16} />
                     Turn off notifications on this device
                   </button>
+                ) : devicePush === "install" ? (
+                  <p className="fine-print">
+                    Add Saff to your Home Screen to get reminders on this
+                    device. In Safari, tap Share, then Add to Home Screen.
+                  </p>
                 ) : devicePush === "blocked" ? (
                   <p className="fine-print">
                     Notifications are blocked for Saff in this browser. Allow
@@ -2104,7 +2260,7 @@ export default function Saff() {
                     onClick={() =>
                       run(async () => {
                         if (!userId || !supabase)
-                          throw new Error("Please sign in to continue.");
+                          throw new UserError("Please sign in to continue.");
                         await enablePush(supabase);
                         setDevicePush("on");
                         notify("This device is ready for reminders.");
@@ -2268,7 +2424,28 @@ export default function Saff() {
                   Get a gentle reminder at each prayer time in {settings.city},
                   and let your circle nudge you when a prayer is still open.
                 </p>
-                {devicePush === "blocked" ? (
+                {devicePush === "install" ? (
+                  <>
+                    <p className="notify-install">
+                      Add Saff to your Home Screen to get reminders
+                    </p>
+                    <ul className="notify-points">
+                      <li>
+                        In Safari, tap the Share button, then Add to Home Screen
+                      </li>
+                      <li>Open Saff from your Home Screen</li>
+                      <li>Turn on notifications when Saff offers them</li>
+                    </ul>
+                    <button
+                      className="primary full"
+                      disabled={pending}
+                      onClick={finishNotify}
+                    >
+                      <Check size={17} />
+                      Got it
+                    </button>
+                  </>
+                ) : devicePush === "blocked" ? (
                   <>
                     <ul className="notify-points">
                       <li>
@@ -2296,6 +2473,11 @@ export default function Saff() {
                       <li>At most one nudge per prayer, across your circles</li>
                       <li>Change or turn off anytime in Settings</li>
                     </ul>
+                    {notifyError && (
+                      <p role="alert" className="notify-error">
+                        {notifyError}
+                      </p>
+                    )}
                     <button
                       className="primary full"
                       disabled={pending}
@@ -2500,8 +2682,7 @@ export default function Saff() {
                 </label>
                 {!supabase && (
                   <p role="alert" className="muted">
-                    Sign-in is not available yet. Connect Supabase using the
-                    setup instructions in README.md, then restart the app.
+                    Sign-in is temporarily unavailable. Please try again later.
                   </p>
                 )}
                 <button
@@ -2536,11 +2717,11 @@ export default function Saff() {
                       type: "email",
                     });
                     if (error)
-                      throw new Error(
-                        /expired|invalid/i.test(error.message)
-                          ? "That code is incorrect or has expired. Check the latest email or send a new code."
-                          : error.message,
-                      );
+                      throw /expired|invalid/i.test(error.message)
+                        ? new UserError(
+                            "That code is incorrect or has expired. Check the latest email or send a new code.",
+                          )
+                        : error;
                   });
                 }}
               >

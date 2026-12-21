@@ -321,8 +321,14 @@ test("circle admins decide who invites and members see their role", async ({
     "The invite code has changed",
   );
   expect(state.circles[0].code).toBe("ROTATED1");
-  page.once("dialog", (dialog) => dialog.accept());
+  // Resetting asks first, in the app's own sheet; Cancel changes nothing.
   await family.getByRole("button", { name: "Reset invite code" }).click();
+  const reset = page.getByRole("dialog", { name: "Reset invite code?" });
+  await expect(reset.getByRole("button", { name: "Cancel" })).toBeFocused();
+  await reset.getByRole("button", { name: "Cancel" }).click();
+  expect(state.circles[0].code).toBe("ROTATED1");
+  await family.getByRole("button", { name: "Reset invite code" }).click();
+  await reset.getByRole("button", { name: "Reset code" }).click();
   await expect(page.getByRole("status")).toContainText("New invite code ready");
   await family
     .getByRole("button", { name: "Invite to The Rahman Family" })

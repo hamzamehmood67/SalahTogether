@@ -2,6 +2,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { supabase } from "./supabase";
 import { detachDevice } from "./push";
+import { friendlyError, UserError } from "./errors";
 import {
   DEFAULT_SETTINGS,
   Settings,
@@ -19,14 +20,27 @@ export function useSaff() {
     [error, setError] = useState(""),
     [welcome, setWelcome] = useState(true);
   const identity = useRef<string | null>(null);
+  // Loads are numbered so only the newest answer applies. Writes in flight
+  // (and the moment each starts or ends, `writeMark`) void any dashboard
+  // fetched before them, so an older answer never overwrites a fresh tap.
+  const loadSeq = useRef(0),
+    writes = useRef(0),
+    writeMark = useRef(0);
   const load = useCallback(async (id: string) => {
-    if (!supabase) throw new Error("Supabase has not been configured.");
+    if (!supabase)
+      throw new UserError(
+        "Sign-in is temporarily unavailable. Please try again later.",
+      );
+    const seq = ++loadSeq.current,
+      mark = writeMark.current;
     const { data, error } = await supabase.rpc("get_dashboard");
     if (identity.current !== id) return;
+    if (seq !== loadSeq.current) return;
+    if (writes.current > 0 || mark !== writeMark.current) return;
     if (error) throw error;
     if (!data?.settings)
-      throw new Error(
-        "Your account could not be loaded. Check the database setup and try again.",
+      throw new UserError(
+        "Your account could not be loaded. Please try again in a moment.",
       );
     setSettings({ ...DEFAULT_SETTINGS, ...data.settings });
     setRecords(data.records || []);
@@ -63,7 +77,7 @@ export function useSaff() {
       try {
         if (id) await load(id);
       } catch (e) {
-        if (active && identity.current === id) setError((e as Error).message);
+        if (active && identity.current === id) setError(friendlyError(e));
       } finally {
         if (active) setReady(true);
       }
@@ -81,13 +95,13 @@ export function useSaff() {
       .getSession()
       .then(({ error }) => {
         if (active && error) {
-          setError(error.message);
+          setError(friendlyError(error));
           setReady(true);
         }
       })
       .catch((e) => {
         if (active) {
-          setError(e.message);
+          setError(friendlyError(e));
           setReady(true);
         }
       });
@@ -99,78 +113,127 @@ export function useSaff() {
   }, [load]);
   useEffect(() => {
     if (!supabase || !userId || welcome) return;
-    const refresh = () => load(userId).catch((e) => setError(e.message));
-    const timer = setInterval(refresh, 15000);
-    window.addEventListener("focus", refresh);
+    // Background refreshes stay quiet: a failure (offline, say) keeps what is
+    // on screen, and the next refresh tries again.
+    let last = 0,
+      soon: ReturnType<typeof setTimeout> | undefined;
+    const visible = () => document.visibilityState === "visible";
+    const refresh = () => {
+      clearTimeout(soon);
+      soon = undefined;
+      last = Date.now();
+      load(userId).catch((e) => console.warn("Background refresh failed", e));
+    };
+    // Coming back to the app (focus and visibility often fire together).
+    const resume = () => {
+      if (visible() && Date.now() - last > 2000) refresh();
+    };
+    const timer = setInterval(() => {
+      if (visible()) refresh();
+    }, 60000);
+    // A burst of Realtime changes becomes one refresh; hidden tabs catch up on return.
+    const changed = () => {
+      if (visible() && !soon) soon = setTimeout(refresh, 1000);
+    };
+    window.addEventListener("focus", resume);
+    window.addEventListener("online", refresh);
+    document.addEventListener("visibilitychange", resume);
     const channel = supabase
       .channel("records")
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "prayer_records" },
-        refresh,
+        changed,
       )
       .subscribe();
     return () => {
       clearInterval(timer);
-      window.removeEventListener("focus", refresh);
+      clearTimeout(soon);
+      window.removeEventListener("focus", resume);
+      window.removeEventListener("online", refresh);
+      document.removeEventListener("visibilitychange", resume);
       supabase?.removeChannel(channel);
     };
   }, [userId, welcome, load]);
   function account() {
-    if (!supabase || !userId) throw new Error("Please sign in to continue.");
+    if (!supabase || !userId)
+      throw new UserError("Please sign in to continue.");
     return { client: supabase, id: userId };
   }
-  async function toggle(prayer: Prayer, date: string) {
-    const { client, id } = account();
-    const before = records;
-    const exists = records.some((r) => r.prayer === prayer && r.date === date);
-    const next = exists
-      ? records.filter((r) => r.prayer !== prayer || r.date !== date)
-      : [...records, { prayer, date }];
-    setRecords(next);
+  // Runs one write. While any write is in flight, dashboard answers are ignored.
+  async function write<T>(fn: () => Promise<T>) {
+    writes.current++;
+    writeMark.current++;
+    try {
+      return await fn();
+    } finally {
+      writes.current--;
+      writeMark.current++;
+    }
+  }
+  // After the last write in flight, reload once to match the server. The write
+  // itself succeeded, so a failed reload stays quiet; the next refresh retries.
+  async function settle(id: string) {
+    if (writes.current > 0) return;
+    await load(id).catch((e) => console.warn("Refresh after saving failed", e));
+  }
+  // Applies one change to your records everywhere they appear.
+  function changeMine(id: string, change: (rs: RecordItem[]) => RecordItem[]) {
+    setRecords(change);
     setCircles((cs) =>
       cs.map((c) => ({
         ...c,
         members: c.members.map((m) =>
-          m.id === userId ? { ...m, records: next } : m,
+          m.id === id ? { ...m, records: change(m.records) } : m,
         ),
       })),
     );
+  }
+  async function toggle(prayer: Prayer, date: string) {
+    const { client, id } = account();
+    const exists = records.some((r) => r.prayer === prayer && r.date === date);
+    const without = (rs: RecordItem[]) =>
+        rs.filter((r) => r.prayer !== prayer || r.date !== date),
+      withIt = (rs: RecordItem[]) =>
+        rs.some((r) => r.prayer === prayer && r.date === date)
+          ? rs
+          : [...rs, { prayer, date }];
+    // Functional updates, so taps on other prayers in flight are kept.
+    changeMine(id, exists ? without : withIt);
     try {
-      {
+      await write(async () => {
         const { error } = await client.rpc("set_prayer", {
           p_date: date,
           p_prayer: prayer,
           p_done: !exists,
         });
         if (error) throw error;
-        await load(id);
-      }
-      return !exists;
+      });
     } catch (e) {
-      if (identity.current !== id) throw e;
-      setRecords(before);
-      setCircles((cs) =>
-        cs.map((c) => ({
-          ...c,
-          members: c.members.map((m) =>
-            m.id === userId ? { ...m, records: before } : m,
-          ),
-        })),
-      );
+      if (identity.current === id) {
+        changeMine(id, exists ? withIt : without);
+        // The answer may be what was lost, so check what the server kept.
+        void settle(id);
+      }
       throw e;
     }
+    await settle(id);
+    return !exists;
   }
   async function saveSettings(next: Settings) {
     const { client, id } = account();
-    dateKey(new Date(), next.timezone);
-    if (!next.name.trim()) throw new Error("Please enter your name.");
-    {
+    try {
+      dateKey(new Date(), next.timezone);
+    } catch {
+      throw new UserError("Choose a valid timezone, such as Asia/Karachi.");
+    }
+    if (!next.name.trim()) throw new UserError("Please enter your name.");
+    await write(async () => {
       const { error } = await client.rpc("save_settings", {
         p_settings: next,
       });
       if (error) throw error;
-    }
+    });
     if (identity.current !== id) return;
     setSettings(next);
     setCircles((cs) =>
@@ -191,27 +254,40 @@ export function useSaff() {
   }
   async function createCircle(name: string) {
     const { client, id } = account();
-    const { data, error } = await client.rpc("create_circle", { p_name: name });
-    if (error) throw error;
-    await load(id);
+    const data = await write(async () => {
+      const { data, error } = await client.rpc("create_circle", {
+        p_name: name,
+      });
+      if (error) throw error;
+      return data;
+    });
+    await settle(id);
     return data;
   }
   async function joinCircle(code: string) {
     const { client, id } = account();
-    const { data, error } = await client.rpc("join_circle", {
-      p_code: code.trim().toUpperCase(),
+    await write(async () => {
+      const { data, error } = await client.rpc("join_circle", {
+        p_code: code.trim().toUpperCase(),
+      });
+      if (error) throw error;
+      // A wrong code comes back as { error } (not raised) so the server can count failed attempts.
+      if (data && typeof data === "object" && "error" in data)
+        throw new UserError(String(data.error));
     });
-    if (error) throw error;
-    // A wrong code comes back as { error } (not raised) so the server can count failed attempts.
-    if (data && typeof data === "object" && "error" in data)
-      throw new Error(String(data.error));
-    await load(id);
+    await settle(id);
+  }
+  // A write followed by a reload, for circle changes.
+  async function update(rpc: string, args: Record<string, unknown>) {
+    const { client, id } = account();
+    await write(async () => {
+      const { error } = await client.rpc(rpc, args);
+      if (error) throw error;
+    });
+    await settle(id);
   }
   async function leaveCircle(circle: string) {
-    const { client, id } = account();
-    const { error } = await client.rpc("leave_circle", { p_circle: circle });
-    if (error) throw error;
-    await load(id);
+    await update("leave_circle", { p_circle: circle });
   }
   async function nudge(member: string, prayer: Prayer) {
     const { client } = account();
@@ -237,30 +313,16 @@ export function useSaff() {
     await client.auth.signOut({ scope: "local" });
   }
   async function setGoal(circle: string, goal: number) {
-    const { client, id } = account();
-    const { error } = await client.rpc("set_circle_goal", {
-      p_circle: circle,
-      p_goal: goal,
-    });
-    if (error) throw error;
-    await load(id);
+    await update("set_circle_goal", { p_circle: circle, p_goal: goal });
   }
   async function setMemberInvites(circle: string, allowed: boolean) {
-    const { client, id } = account();
-    const { error } = await client.rpc("set_circle_invites", {
+    await update("set_circle_invites", {
       p_circle: circle,
       p_allowed: allowed,
     });
-    if (error) throw error;
-    await load(id);
   }
   async function resetInviteCode(circle: string) {
-    const { client, id } = account();
-    const { error } = await client.rpc("reset_circle_code", {
-      p_circle: circle,
-    });
-    if (error) throw error;
-    await load(id);
+    await update("reset_circle_code", { p_circle: circle });
   }
   return {
     settings,

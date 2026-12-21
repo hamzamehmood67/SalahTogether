@@ -348,6 +348,56 @@ test("blocked notifications are explained on each visit", async ({ page }) => {
   await expect(prompt).toHaveCount(0);
 });
 
+test("a failed registration keeps the offer open to try again", async ({
+  page,
+}) => {
+  await fakeNotifications(page, "granted");
+  const state = await mockSupabase(page, { notifyPrompt: true });
+  state.failPush = "network";
+  await page.goto("/");
+  const prompt = page.getByRole("dialog", { name: "Never miss a prayer" });
+  const turnOn = prompt.getByRole("button", { name: "Turn on notifications" });
+  await turnOn.click();
+  await expect(prompt.getByRole("alert")).toHaveText(
+    "You're offline. Check your connection and try again.",
+  );
+  expect(state.settings).toMatchObject({ reminders: false, nudges: false });
+  state.failPush = null;
+  await turnOn.click();
+  await expect(prompt).toHaveCount(0);
+  await expect(page.getByRole("status")).toContainText("Reminders are on");
+  expect(state.pushRegistered).toBe(true);
+});
+
+test("an iPhone browser tab is asked to add Saff to the Home Screen", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({
+    baseURL: E2E_ORIGIN,
+    viewport: { width: 390, height: 844 },
+    userAgent:
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1",
+  });
+  const page = await context.newPage();
+  await page.clock.setFixedTime(new Date("2026-09-29T11:50:00Z"));
+  // Safari tabs have no Web Push; only the Home Screen app does.
+  await page.addInitScript(() => {
+    delete (window as { PushManager?: unknown }).PushManager;
+  });
+  await mockSupabase(page, { notifyPrompt: true });
+  await page.goto("/");
+  const prompt = page.getByRole("dialog", { name: "Never miss a prayer" });
+  await expect(prompt).toContainText(
+    "Add Saff to your Home Screen to get reminders",
+  );
+  await expect(
+    prompt.getByRole("button", { name: "Turn on notifications" }),
+  ).toHaveCount(0);
+  await prompt.getByRole("button", { name: "Got it" }).click();
+  await expect(prompt).toHaveCount(0);
+  await context.close();
+});
+
 test("new users see the notification prompt after setup, then their chosen step", async ({
   page,
 }) => {
