@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { mockSupabase } from "./supabase-fixture";
+import { E2E_ORIGIN } from "./origin";
 let state: Awaited<ReturnType<typeof mockSupabase>>;
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-09-29T11:50:00Z"));
@@ -260,10 +261,10 @@ test("invite links open a prefilled join sheet and owners can share one", async 
     .getByRole("button", { name: "Invite to The Rahman Family" })
     .click();
   await expect(page.getByLabel("Invite link")).toHaveText(
-    "http://127.0.0.1:3100/join/SAFF26",
+    `${E2E_ORIGIN}/join/SAFF26`,
   );
   await page.goto("/join/friends1");
-  await expect(page).toHaveURL("http://127.0.0.1:3100/");
+  await expect(page).toHaveURL(`${E2E_ORIGIN}/`);
   const join = page.getByRole("dialog", { name: "Join your people" });
   await expect(join.getByLabel("Invite code")).toHaveValue("FRIENDS1");
   await expect(join.getByText(/existing prayer history/)).toBeVisible();
@@ -327,7 +328,7 @@ test("circle admins decide who invites and members see their role", async ({
     .getByRole("button", { name: "Invite to The Rahman Family" })
     .click();
   await expect(page.getByLabel("Invite link")).toHaveText(
-    "http://127.0.0.1:3100/join/RESET001",
+    `${E2E_ORIGIN}/join/RESET001`,
   );
   await page.getByRole("button", { name: "Close", exact: true }).click();
   // A second circle, joined as a member: invites stay with its admin until allowed.
@@ -360,6 +361,6 @@ test("circle admins decide who invites and members see their role", async ({
     .getByRole("button", { name: "Invite to Friends of the Masjid" })
     .click();
   await expect(page.getByLabel("Invite link")).toHaveText(
-    "http://127.0.0.1:3100/join/FRIENDS1",
+    `${E2E_ORIGIN}/join/FRIENDS1`,
   );
 });

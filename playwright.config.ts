@@ -1,15 +1,16 @@
 import { defineConfig } from "@playwright/test";
+import { E2E_ORIGIN, E2E_PORT } from "./tests/e2e/origin";
 export default defineConfig({
   testDir: "./tests/e2e",
   fullyParallel: false,
   use: {
-    baseURL: "http://127.0.0.1:3100",
+    baseURL: E2E_ORIGIN,
     channel: "chrome",
     headless: true,
     viewport: { width: 390, height: 844 },
   },
   webServer: {
-    command: "npm run dev -- --port 3100",
+    command: `npm run dev -- --port ${E2E_PORT}`,
     env: {
       SAFF_TEST_OUTPUT: ".next-e2e",
       NEXT_PUBLIC_SUPABASE_URL: "https://saff-test.supabase.co",
@@ -17,7 +18,7 @@ export default defineConfig({
       // Set explicitly so the notification prompt does not depend on .env.local.
       NEXT_PUBLIC_VAPID_PUBLIC_KEY: "BTestOnlyNotARealVapidKeyAAA",
     },
-    url: "http://127.0.0.1:3100",
+    url: E2E_ORIGIN,
     reuseExistingServer: false,
     timeout: 120000,
   },

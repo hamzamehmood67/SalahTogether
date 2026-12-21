@@ -17,6 +17,7 @@ Known prototype limits, taken from the README and the code:
 - Location comes from five hard-coded `CITIES` or browser GPS. Defaults: Lahore, Karachi method, Hanafi Asr.
 - The UI is English only (Arabic prayer labels). Writes require a connection. There is no offline sync, no native Android client (the RPCs are meant to be shared with a future one), and no billing or chat.
 - There is no lint script. Prettier is installed with default settings and no config file.
+- GitHub Actions (`.github/workflows/ci.yml`) runs typecheck, unit tests, build, and e2e on every pull request.
 
 ## Commands
 
@@ -32,7 +33,7 @@ npx prettier --write <files>
 ```
 
 - The `it` blocks in `tests/database.test.ts` share one PGlite database and depend on earlier tests' state (circles and records created early are reused later). Run the whole file, not one test with `-t`.
-- E2E starts its own dev server on port 3100 with `distDir` `.next-e2e` (set through `SAFF_TEST_OUTPUT` in `next.config.ts`), so it can run while `npm run dev` is up. It uses the locally installed Google Chrome (`channel: "chrome"`) and freezes the clock at `2026-09-29T11:50:00Z`.
+- E2E starts its own dev server on port 3100 (`SAFF_E2E_PORT` overrides it, so suites in separate worktrees can run side by side; `tests/e2e/origin.ts` holds the address) with `distDir` `.next-e2e` (set through `SAFF_TEST_OUTPUT` in `next.config.ts`), so it can run while `npm run dev` is up. It uses the locally installed Google Chrome (`channel: "chrome"`) and freezes the clock at `2026-09-29T11:50:00Z`.
 - `tests/e2e/reference.spec.ts` is skipped unless `SAFF_REFERENCE_FILE` points to the original design HTML (see the README, "Original design fidelity").
 
 ## Architecture

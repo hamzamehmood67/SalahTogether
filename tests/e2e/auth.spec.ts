@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { mockSupabase } from "./supabase-fixture";
+import { E2E_ORIGIN } from "./origin";
 
 test("old demo data is discarded and visitors must sign in", async ({
   page,
@@ -124,7 +125,7 @@ test("signed-out visitors keep an invite through sign-in", async ({ page }) => {
   await expect(
     page.getByRole("dialog", { name: "Welcome to Saff" }),
   ).toBeVisible();
-  await expect(page).toHaveURL("http://127.0.0.1:3100/");
+  await expect(page).toHaveURL(`${E2E_ORIGIN}/`);
   expect(await page.evaluate(() => localStorage.getItem("saff-join"))).toBe(
     "ABC123",
   );
