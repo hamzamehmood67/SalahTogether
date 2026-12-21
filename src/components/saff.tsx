@@ -48,7 +48,6 @@ import {
   Gender,
   DEFAULT_SETTINGS,
   Place,
-  CITIES,
   RecordItem,
   Prayer,
   dateKey,
@@ -1148,7 +1147,7 @@ export default function Saff() {
     city: {
       name: settings.city,
       asr: timeLabel(times.asr, settings.timezone),
-      method: settings.method,
+      method: methodLabel(settings.method),
       madhab: settings.hanafi ? "Hanafi" : "Standard",
     },
     currentName,
@@ -1221,29 +1220,24 @@ export default function Saff() {
     openSheet: () => open("location"),
     closeSheet: () => setSheet(null),
     settings: () => open("settings"),
-    useGps: () => {
-      if (!navigator.geolocation) {
-        notify("Location unavailable. Choose a city below.");
-        return;
-      }
-      navigator.geolocation.getCurrentPosition(
-        (pos) =>
+    useGps: () =>
+      locate(
+        (place) =>
           run(async () => {
-            await app.saveSettings({
-              ...settings,
-              latitude: pos.coords.latitude,
-              longitude: pos.coords.longitude,
-              city: "Current location",
-              timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-            });
+            await app.saveSettings({ ...settings, ...placeSettings(place) });
             setSheet(null);
-            notify("Prayer times updated.");
+            notify(
+              "Prayer times set for " +
+                place.city.replace(/^Near /, "near ") +
+                " · " +
+                methodLabel(place.method, true),
+            );
           }),
         () => notify("Location unavailable. Choose a city below."),
-      );
-    },
-    cities: CITIES.map((c) => {
-      const t = prayerTimes({ ...settings, ...c }, today);
+      ),
+    // The cities nearest the saved place; Settings searches all of them.
+    cities: nearestCities(settings, 6).map((c) => {
+      const t = prayerTimes({ ...settings, ...placeSettings(c) }, today);
       return {
         name: c.city,
         fajr: timeLabel(t.fajr, c.timezone),
@@ -1251,13 +1245,7 @@ export default function Saff() {
         sel: settings.city === c.city,
         pick: () =>
           run(async () => {
-            await app.saveSettings({
-              ...settings,
-              ...c,
-              name: settings.name,
-              reminders: settings.reminders,
-              nudges: settings.nudges,
-            });
+            await app.saveSettings({ ...settings, ...placeSettings(c) });
             setSheet(null);
             notify("Prayer times set for " + c.city);
           }),
