@@ -73,6 +73,7 @@ import {
   gpsPlace,
   cityInTimezone,
   clockDiffers,
+  hijriDate,
 } from "@/lib/domain";
 import { isAuthImplicitGrantRedirectError } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
@@ -1155,29 +1156,15 @@ export default function Saff() {
   );
   const milestoneLeft = Math.max(0, selectedBadge.need - selectedBadge.have);
   const isEarned = selectedBadge.have >= selectedBadge.need;
-  const hijriParts = new Intl.DateTimeFormat("en-US-u-ca-islamic-umalqura", {
-    day: "numeric",
-    month: "numeric",
-    year: "numeric",
-    timeZone: settings.timezone,
-  }).formatToParts(now);
-  const hijriPart = (type: Intl.DateTimeFormatPartTypes) =>
-    hijriParts.find((p) => p.type === type)?.value || "";
-  const hijriMonths = [
-    "Muharram",
-    "Safar",
-    "Rabiʿ al-Awwal",
-    "Rabiʿ al-Thani",
-    "Jumada al-Awwal",
-    "Jumada al-Thani",
-    "Rajab",
-    "Shaʿban",
-    "Ramadan",
-    "Shawwal",
-    "Dhu al-Qiʿdah",
-    "Dhu al-Hijjah",
-  ];
-  const rawHijri = `${hijriPart("day")} ${hijriMonths[Number(hijriPart("month")) - 1]} ${hijriPart("year")}`;
+  // Without an Islamic calendar in this browser, Today falls back to the
+  // Gregorian day and month after the weekday.
+  const todayLabel =
+    hijriDate(today) ||
+    now.toLocaleDateString("en-GB", {
+      day: "numeric",
+      month: "short",
+      timeZone: settings.timezone,
+    });
   const firstYearMonth = new Date(
     Number(today.slice(0, 4)),
     Number(today.slice(5, 7)) - 12,
@@ -1235,7 +1222,7 @@ export default function Saff() {
         timeZone: settings.timezone,
       }) +
       " · " +
-      rawHijri,
+      todayLabel,
     city: {
       name: settings.city,
       asr: timeLabel(times.asr, settings.timezone),
