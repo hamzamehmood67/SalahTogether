@@ -154,10 +154,10 @@ beforeEach(() => {
 });
 
 describe("reminder route", () => {
-  it("rejects a wrong secret and refuses to run without VAPID_SUBJECT", async () => {
+  it("rejects a wrong secret and refuses to run without the VAPID keys", async () => {
     expect((await call("Bearer nope")).status).toBe(401);
     expect((await call("")).status).toBe(401);
-    delete process.env.VAPID_SUBJECT;
+    delete process.env.VAPID_PRIVATE_KEY;
     const res = await call();
     expect(res.status).toBe(503);
     expect(await res.json()).toEqual({ error: "Scheduler is not configured" });

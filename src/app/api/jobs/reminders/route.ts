@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import webpush from "web-push";
 import { Prayer } from "@/lib/domain";
+import { CONTACT_EMAIL } from "@/lib/site";
 import {
   ClaimedJob,
   JobRow,
@@ -437,16 +438,20 @@ export async function GET(request: Request) {
     !url ||
     !key ||
     !process.env.VAPID_PRIVATE_KEY ||
-    !process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ||
-    !process.env.VAPID_SUBJECT
+    !process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY
   )
     return Response.json(
       { error: "Scheduler is not configured" },
       { status: 503 },
     );
   const db = createClient(url, key, { auth: { persistSession: false } });
+  // A missing subject must not stop reminders on a deploy; fall back to the published contact.
+  if (!process.env.VAPID_SUBJECT)
+    console.warn(
+      `Saff reminder worker: VAPID_SUBJECT is not set; using mailto:${CONTACT_EMAIL}.`,
+    );
   webpush.setVapidDetails(
-    process.env.VAPID_SUBJECT,
+    process.env.VAPID_SUBJECT || `mailto:${CONTACT_EMAIL}`,
     process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY,
     process.env.VAPID_PRIVATE_KEY,
   );
