@@ -40,7 +40,7 @@ The ordered list of dashboard and DNS steps for the saff.aixeltech.com launch is
 
 Production runs on Vercel at `https://saff.aixeltech.com`, operated by Aixel Tech. Pushing to `main` deploys.
 
-1. **Environment variables** (Project → Settings → Environment Variables, Production): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `NEXT_PUBLIC_SITE_URL=https://saff.aixeltech.com`, `NEXT_PUBLIC_CONTACT_EMAIL` (defaults to `support@aixeltech.com`), and the server-only `SUPABASE_SERVICE_ROLE_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT=mailto:support@aixeltech.com` and `CRON_SECRET`. `NEXT_PUBLIC_*` values are inlined at build time, so redeploy after changing one. Keep the same VAPID keys across domains.
+1. **Environment variables** (Project → Settings → Environment Variables, Production): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `NEXT_PUBLIC_SITE_URL=https://saff.aixeltech.com`, and the server-only `SUPABASE_SERVICE_ROLE_KEY`, `VAPID_PRIVATE_KEY` and `CRON_SECRET`. The contact address (`hello@aixeltech.com`, on the legal pages and as the push contact) is fixed in `src/lib/site.ts`, not an environment variable. `NEXT_PUBLIC_*` values are inlined at build time, so redeploy after changing one. Keep the same VAPID keys across domains.
 2. **Domain**: add `saff.aixeltech.com` under Project → Settings → Domains and create the DNS record Vercel shows (a `CNAME` for `saff`). Keep any old domain on the project as a permanent redirect to the new one, so existing invite links keep working.
 3. **Supabase**: in Authentication → URL Configuration, set Site URL to `https://saff.aixeltech.com` and add it to Redirect URLs, then paste both templates from `supabase/templates` again (step 4 above).
 4. **Reminders** need a scheduler that calls the worker every minute: use Supabase Cron (see [Push and background reminders](#push-and-background-reminders)). Do not add a Vercel cron: Vercel's Hobby plan does not allow per-minute crons, and Supabase Cron works on every plan. The route declares `maxDuration = 60` and stops starting new work after 45 s.
@@ -63,7 +63,7 @@ This is the alternative to Vercel. Requirements: Node.js 20.9 or newer, a domain
    sudo -u saff npm run build
    ```
 
-   Use the same VAPID keys as before; browsers' existing push subscriptions are tied to the public key. Set `NEXT_PUBLIC_SITE_URL` to your HTTPS origin and `NEXT_PUBLIC_CONTACT_EMAIL` for `/privacy`, `/terms` and `/delete-account`. Rebuild whenever a `NEXT_PUBLIC_*` value changes, because they are inlined at build time.
+   Use the same VAPID keys as before; browsers' existing push subscriptions are tied to the public key. Set `NEXT_PUBLIC_SITE_URL` to your HTTPS origin. Rebuild whenever a `NEXT_PUBLIC_*` value changes, because they are inlined at build time.
 
 2. **Run the app** on `127.0.0.1:3000`: copy `deploy/saff.service` to `/etc/systemd/system/`, then `sudo systemctl enable --now saff`.
 3. **Serve HTTPS**: put your domain in `deploy/Caddyfile`, copy it to `/etc/caddy/Caddyfile`, and `sudo systemctl reload caddy`.
@@ -77,7 +77,7 @@ For the Play Store listing, use `https://YOUR_DOMAIN/privacy` as the privacy pol
 
 ## Push and background reminders
 
-Generate a VAPID pair using `npx web-push generate-vapid-keys`. Set `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `SUPABASE_SERVICE_ROLE_KEY`, and a random `CRON_SECRET` in the web host. Use an HTTPS origin in production. After first-run setup, every visit offers notifications until this device has them on for the account (**Not now** rests it until the next visit; a browser that blocked them is shown how to allow them); accepting registers the device and turns on reminders for all five prayers and gentle nudges. They can be changed later in Settings (device notifications, prayers, reminder offset, nudges).
+Generate a VAPID pair using `npx web-push generate-vapid-keys`. Set `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, and a random `CRON_SECRET` in the web host. Use an HTTPS origin in production. After first-run setup, every visit offers notifications until this device has them on for the account (**Not now** rests it until the next visit; a browser that blocked them is shown how to allow them); accepting registers the device and turns on reminders for all five prayers and gentle nudges. They can be changed later in Settings (device notifications, prayers, reminder offset, nudges).
 
 Invoke `GET /api/jobs/reminders` every minute with `Authorization: Bearer <CRON_SECRET>`. Without it, reminders never send and every nudge fails with “Prayer times are being prepared”. On Vercel, use Supabase Cron with pg_net, keeping the URL and secret in Supabase Vault; do not commit real values. Enable the Cron (pg_cron), pg_net, and Vault extensions under Database → Extensions first, then run this once in the SQL Editor:
 

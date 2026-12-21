@@ -27,13 +27,13 @@ where proname in ('new_invite_code', 'try_worker_lease', 'cleanup_notifications'
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | unchanged                                                                                         |
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY`         | **unchanged** (changing it breaks every existing push subscription)                               |
 | `NEXT_PUBLIC_SITE_URL`                 | `https://saff.aixeltech.com`                                                                      |
-| `NEXT_PUBLIC_CONTACT_EMAIL`            | `support@aixeltech.com` (or your support address)                                                 |
 | `SUPABASE_SERVICE_ROLE_KEY`            | unchanged                                                                                         |
 | `VAPID_PRIVATE_KEY`                    | unchanged                                                                                         |
-| `VAPID_SUBJECT`                        | `mailto:support@aixeltech.com`                                                                    |
 | `CRON_SECRET`                          | a long random value (`openssl rand -hex 32`); the same value goes in the Supabase Vault in step 6 |
 
 Then **Redeploy** the latest production deployment, because `NEXT_PUBLIC_*` values are built into the app.
+
+`NEXT_PUBLIC_CONTACT_EMAIL` and `VAPID_SUBJECT` are no longer read: the app always shows and uses `hello@aixeltech.com`. Delete both from Vercel so a personal address isn't left in the project settings.
 
 ### 3. Domain (Vercel → Project → Settings → Domains, plus your DNS provider)
 
@@ -48,7 +48,7 @@ Then **Redeploy** the latest production deployment, because `NEXT_PUBLIC_*` valu
 
 ### 5. Email (Authentication → Emails / SMTP / Rate Limits)
 
-1. **Custom SMTP** from an `aixeltech.com` sender, for example via Resend, Postmark or SES. Add the provider's SPF, DKIM and DMARC records at your DNS host. Without custom SMTP, Supabase only emails your own team.
+1. **Custom SMTP** from an `aixeltech.com` sender (such as `hello@aixeltech.com` or `no-reply@aixeltech.com`, never a personal address), for example via Resend, Postmark or SES. Add the provider's SPF, DKIM and DMARC records at your DNS host. Without custom SMTP, Supabase only emails your own team.
 2. **Templates:** paste `supabase/templates/magic-link.html` into **Magic Link** (subject `{{ .Token }} is your Saff sign-in code`) and `supabase/templates/confirm-signup.html` into **Confirm signup** (subject `{{ .Token }} is your code to join Saff`). They now carry the Aixel Tech footer and the Terms link.
 3. **Rate Limits:** raise "emails sent per hour" to fit the launch (for example 100+). The default is very low and shows people "Too many codes were sent just now".
 4. Keep **Email OTP Length** between 6 and 12.
@@ -83,9 +83,9 @@ select status_code, content, created from net._http_response order by created de
 
 A 401 means the Vault secret and Vercel's `CRON_SECRET` differ. A 503 means a Vercel variable is missing. Without the scheduler, no reminders are sent and every nudge fails with "Prayer times are being prepared".
 
-### 7. Support mailbox
+### 7. Contact mailbox
 
-Create `support@aixeltech.com` (or the address you set) and make sure someone reads it. The Privacy policy, Terms, account deletion page and email footers all point to it, and the Privacy policy promises a reply within 30 days.
+Make sure someone reads `hello@aixeltech.com`, Aixel Tech's official address. The Privacy policy, Terms, account deletion page and email footers all point to it, and the Privacy policy promises a reply within 30 days.
 
 ### 8. Smoke test on the new domain (two accounts, one phone)
 

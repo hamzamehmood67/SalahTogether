@@ -14,8 +14,8 @@ test("terms and privacy name Aixel Tech and always show a contact", async ({
     page.getByRole("heading", { name: "Prayer times and religious guidance" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("link", { name: "support@aixeltech.com" }),
-  ).toHaveAttribute("href", "mailto:support@aixeltech.com");
+    page.getByRole("link", { name: "hello@aixeltech.com" }),
+  ).toHaveAttribute("href", "mailto:hello@aixeltech.com");
 
   await page.goto("/privacy");
   await expect(
@@ -31,7 +31,7 @@ test("terms and privacy name Aixel Tech and always show a contact", async ({
 
   await page.goto("/delete-account");
   await expect(
-    page.getByRole("link", { name: "support@aixeltech.com" }),
+    page.getByRole("link", { name: "hello@aixeltech.com" }),
   ).toBeVisible();
 });
 

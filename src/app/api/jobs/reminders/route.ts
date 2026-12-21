@@ -445,13 +445,9 @@ export async function GET(request: Request) {
       { status: 503 },
     );
   const db = createClient(url, key, { auth: { persistSession: false } });
-  // A missing subject must not stop reminders on a deploy; fall back to the published contact.
-  if (!process.env.VAPID_SUBJECT)
-    console.warn(
-      `Saff reminder worker: VAPID_SUBJECT is not set; using mailto:${CONTACT_EMAIL}.`,
-    );
+  // The VAPID subject is the published contact; changing it never affects subscriptions.
   webpush.setVapidDetails(
-    process.env.VAPID_SUBJECT || `mailto:${CONTACT_EMAIL}`,
+    `mailto:${CONTACT_EMAIL}`,
     process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY,
     process.env.VAPID_PRIVATE_KEY,
   );
