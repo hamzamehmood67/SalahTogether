@@ -118,7 +118,6 @@ beforeEach(() => {
     SUPABASE_SERVICE_ROLE_KEY: "service",
     NEXT_PUBLIC_VAPID_PUBLIC_KEY: "public",
     VAPID_PRIVATE_KEY: "private",
-    VAPID_SUBJECT: "mailto:test@example.com",
   });
   state.sent = [];
   state.gone = new Set();
