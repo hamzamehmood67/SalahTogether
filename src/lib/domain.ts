@@ -1,4 +1,10 @@
-import { Coordinates, CalculationMethod, PrayerTimes, Madhab } from "adhan";
+import {
+  Coordinates,
+  CalculationMethod,
+  PrayerTimes,
+  Madhab,
+  HighLatitudeRule,
+} from "adhan";
 export const PRAYERS = ["fajr", "dhuhr", "asr", "maghrib", "isha"] as const;
 export type Prayer = (typeof PRAYERS)[number];
 export const NAMES = ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"];
@@ -58,8 +64,127 @@ export const DEFAULT_SETTINGS: Settings = {
   reminderPrayers: [...PRAYERS],
   onboarded: false,
 };
+// Calculation methods that adhan provides and save_settings accepts, with
+// a short label for Today and a full one for Settings.
+export const METHODS = [
+  { id: "MuslimWorldLeague", short: "MWL", label: "Muslim World League" },
+  { id: "NorthAmerica", short: "ISNA", label: "ISNA (North America)" },
+  {
+    id: "MoonsightingCommittee",
+    short: "Moonsighting",
+    label: "Moonsighting Committee",
+  },
+  {
+    id: "Karachi",
+    short: "Karachi",
+    label: "University of Islamic Sciences, Karachi",
+  },
+  { id: "UmmAlQura", short: "Umm al-Qura", label: "Umm al-Qura, Makkah" },
+  { id: "Dubai", short: "Dubai", label: "Dubai (UAE)" },
+  { id: "Egyptian", short: "Egyptian", label: "Egyptian General Authority" },
+  { id: "Turkey", short: "Diyanet", label: "Diyanet (Türkiye)" },
+  { id: "Tehran", short: "Tehran", label: "Institute of Geophysics, Tehran" },
+  {
+    id: "Singapore",
+    short: "MUIS",
+    label: "Singapore, Malaysia, Indonesia",
+  },
+] as const;
+export function methodLabel(method: string, full = false) {
+  const m = METHODS.find((x) => x.id === method);
+  return m ? (full ? m.label : m.short) : method;
+}
+// Older names some browsers still report for a zone.
+const ZONE_ALIASES: Record<string, string> = {
+  "Asia/Calcutta": "Asia/Kolkata",
+  "Asia/Dacca": "Asia/Dhaka",
+  "Asia/Katmandu": "Asia/Kathmandu",
+  "Asia/Istanbul": "Europe/Istanbul",
+  Turkey: "Europe/Istanbul",
+  Iran: "Asia/Tehran",
+  Egypt: "Africa/Cairo",
+  Singapore: "Asia/Singapore",
+  "Asia/Ujung_Pandang": "Asia/Makassar",
+  "America/Montreal": "America/Toronto",
+  "America/Buenos_Aires": "America/Argentina/Buenos_Aires",
+  "Europe/Belfast": "Europe/London",
+  GB: "Europe/London",
+  Eire: "Europe/Dublin",
+};
+export function canonicalZone(timezone: string) {
+  return ZONE_ALIASES[timezone] ?? timezone;
+}
+const NORTH_AMERICA =
+  /^(America\/(New_York|Chicago|Denver|Los_Angeles|Phoenix|Anchorage|Detroit|Boise|Juneau|Sitka|Nome|Adak|Metlakatla|Yakutat|Menominee|Indianapolis|Louisville|Indiana\/.+|Kentucky\/.+|North_Dakota\/.+|Toronto|Montreal|Vancouver|Edmonton|Winnipeg|Regina|Halifax|St_Johns|Moncton|Glace_Bay|Goose_Bay|Whitehorse|Dawson|Dawson_Creek|Creston|Fort_Nelson|Yellowknife|Iqaluit|Rankin_Inlet|Resolute|Cambridge_Bay|Inuvik|Swift_Current|Thunder_Bay|Nipigon|Rainy_River|Atikokan|Pangnirtung|Coral_Harbour)|(US|Canada)\/.+|Pacific\/Honolulu)$/;
+const SOUTH_ASIA = [
+  "Asia/Karachi",
+  "Asia/Kolkata",
+  "Asia/Dhaka",
+  "Asia/Kabul",
+  "Asia/Kathmandu",
+  "Asia/Thimphu",
+];
+const CENTRAL_ASIA =
+  /^Asia\/(Tashkent|Samarkand|Almaty|Qyzylorda|Qostanay|Aqtobe|Aqtau|Atyrau|Oral|Bishkek|Dushanbe|Ashgabat)$/;
+const SOUTHEAST_ASIA =
+  /^Asia\/(Kuala_Lumpur|Kuching|Singapore|Jakarta|Pontianak|Makassar|Jayapura|Brunei)$/;
+// The method most mosques use where this timezone is, and whether the
+// region follows the Hanafi Asr (South Asia, Türkiye and Central Asia).
+export function recommendedMethod(timezone: string): {
+  method: string;
+  hanafi: boolean;
+} {
+  const zone = canonicalZone(timezone);
+  if (SOUTH_ASIA.includes(zone)) return { method: "Karachi", hanafi: true };
+  if (zone === "Asia/Colombo" || zone === "Indian/Maldives")
+    return { method: "Karachi", hanafi: false };
+  if (zone === "Europe/Istanbul") return { method: "Turkey", hanafi: true };
+  if (CENTRAL_ASIA.test(zone))
+    return { method: "MuslimWorldLeague", hanafi: true };
+  if (NORTH_AMERICA.test(zone))
+    return { method: "NorthAmerica", hanafi: false };
+  if (/^Europe\/(London|Dublin|Guernsey|Jersey|Isle_of_Man)$/.test(zone))
+    return { method: "MoonsightingCommittee", hanafi: false };
+  // Qatar's own method (Isha 90 minutes after Maghrib) is closest to Umm al-Qura.
+  if (["Asia/Riyadh", "Asia/Aden", "Asia/Qatar"].includes(zone))
+    return { method: "UmmAlQura", hanafi: false };
+  if (zone === "Asia/Dubai" || zone === "Asia/Muscat")
+    return { method: "Dubai", hanafi: false };
+  if (zone === "Asia/Tehran") return { method: "Tehran", hanafi: false };
+  if (SOUTHEAST_ASIA.test(zone)) return { method: "Singapore", hanafi: false };
+  if (zone.startsWith("Africa/")) return { method: "Egyptian", hanafi: false };
+  // Europe, Australia, Kuwait (18°/17.5°, closest to MWL) and everywhere else.
+  return { method: "MuslimWorldLeague", hanafi: false };
+}
+export interface Place {
+  city: string;
+  latitude: number;
+  longitude: number;
+  timezone: string;
+  method: string;
+  hanafi: boolean;
+  // Another spelling to search by, such as Mecca for Makkah.
+  aka?: string;
+}
+const place = (
+  city: string,
+  latitude: number,
+  longitude: number,
+  timezone: string,
+  aka?: string,
+): Place => ({
+  city,
+  latitude,
+  longitude,
+  timezone,
+  ...recommendedMethod(timezone),
+  ...(aka ? { aka } : {}),
+});
 // Location fields only: picking a city must not reset other preferences.
-export const CITIES = [
+// The first five are the prototype's cities: saved settings match them by
+// name, so keep those names. Within a timezone, the first city listed is the
+// one a new account in that timezone starts with.
+export const CITIES: Place[] = [
   {
     city: DEFAULT_SETTINGS.city,
     latitude: DEFAULT_SETTINGS.latitude,
@@ -68,40 +193,250 @@ export const CITIES = [
     method: DEFAULT_SETTINGS.method,
     hanafi: DEFAULT_SETTINGS.hanafi,
   },
-  {
-    city: "Karachi, PK",
-    latitude: 24.8607,
-    longitude: 67.0011,
-    timezone: "Asia/Karachi",
-    method: "Karachi",
-    hanafi: true,
-  },
-  {
-    city: "Dubai, AE",
-    latitude: 25.2048,
-    longitude: 55.2708,
-    timezone: "Asia/Dubai",
-    method: "Dubai",
-    hanafi: false,
-  },
-  {
-    city: "London, UK",
-    latitude: 51.5074,
-    longitude: -0.1278,
-    timezone: "Europe/London",
-    method: "MoonsightingCommittee",
-    hanafi: false,
-  },
-  {
-    city: "Toronto, CA",
-    latitude: 43.6532,
-    longitude: -79.3832,
-    timezone: "America/Toronto",
-    method: "NorthAmerica",
-    hanafi: false,
-  },
+  place("Karachi, PK", 24.8607, 67.0011, "Asia/Karachi"),
+  place("Dubai, AE", 25.2048, 55.2708, "Asia/Dubai"),
+  place("London, UK", 51.5074, -0.1278, "Europe/London"),
+  place("Toronto, CA", 43.6532, -79.3832, "America/Toronto"),
+  // South Asia
+  place("Islamabad, PK", 33.6844, 73.0479, "Asia/Karachi"),
+  place("Delhi, IN", 28.6139, 77.209, "Asia/Kolkata"),
+  place("Mumbai, IN", 19.076, 72.8777, "Asia/Kolkata"),
+  place("Hyderabad, IN", 17.385, 78.4867, "Asia/Kolkata"),
+  place("Dhaka, BD", 23.8103, 90.4125, "Asia/Dhaka"),
+  place("Kabul, AF", 34.5553, 69.2075, "Asia/Kabul"),
+  place("Kathmandu, NP", 27.7172, 85.324, "Asia/Kathmandu"),
+  place("Colombo, LK", 6.9271, 79.8612, "Asia/Colombo"),
+  place("Malé, MV", 4.1755, 73.5093, "Indian/Maldives", "Male"),
+  // Gulf and Middle East
+  place("Abu Dhabi, AE", 24.4539, 54.3773, "Asia/Dubai"),
+  place("Riyadh, SA", 24.7136, 46.6753, "Asia/Riyadh"),
+  place("Jeddah, SA", 21.4858, 39.1925, "Asia/Riyadh"),
+  place("Makkah, SA", 21.3891, 39.8579, "Asia/Riyadh", "Mecca"),
+  place("Madinah, SA", 24.5247, 39.5692, "Asia/Riyadh", "Medina"),
+  place("Doha, QA", 25.2854, 51.531, "Asia/Qatar"),
+  place("Kuwait City, KW", 29.3759, 47.9774, "Asia/Kuwait"),
+  place("Manama, BH", 26.2285, 50.586, "Asia/Bahrain"),
+  place("Muscat, OM", 23.588, 58.3829, "Asia/Muscat"),
+  place("Sanaa, YE", 15.3694, 44.191, "Asia/Aden"),
+  place("Amman, JO", 31.9454, 35.9284, "Asia/Amman"),
+  place("Baghdad, IQ", 33.3152, 44.3661, "Asia/Baghdad"),
+  place("Beirut, LB", 33.8938, 35.5018, "Asia/Beirut"),
+  place("Damascus, SY", 33.5138, 36.2765, "Asia/Damascus"),
+  place("Tehran, IR", 35.6892, 51.389, "Asia/Tehran"),
+  place("Istanbul, TR", 41.0082, 28.9784, "Europe/Istanbul"),
+  place("Ankara, TR", 39.9334, 32.8597, "Europe/Istanbul"),
+  // Central Asia and the Caucasus
+  place("Tashkent, UZ", 41.2995, 69.2401, "Asia/Tashkent"),
+  place("Almaty, KZ", 43.222, 76.8512, "Asia/Almaty"),
+  place("Baku, AZ", 40.4093, 49.8671, "Asia/Baku"),
+  // Southeast and East Asia
+  place("Kuala Lumpur, MY", 3.139, 101.6869, "Asia/Kuala_Lumpur"),
+  place("Singapore, SG", 1.3521, 103.8198, "Asia/Singapore"),
+  place("Jakarta, ID", -6.2088, 106.8456, "Asia/Jakarta"),
+  place("Makassar, ID", -5.1477, 119.4327, "Asia/Makassar"),
+  place("Bandar Seri Begawan, BN", 4.9031, 114.9398, "Asia/Brunei"),
+  place("Manila, PH", 14.5995, 120.9842, "Asia/Manila"),
+  place("Bangkok, TH", 13.7563, 100.5018, "Asia/Bangkok"),
+  place("Beijing, CN", 39.9042, 116.4074, "Asia/Shanghai"),
+  place("Hong Kong, HK", 22.3193, 114.1694, "Asia/Hong_Kong"),
+  place("Tokyo, JP", 35.6762, 139.6503, "Asia/Tokyo"),
+  // Africa
+  place("Cairo, EG", 30.0444, 31.2357, "Africa/Cairo"),
+  place("Casablanca, MA", 33.5731, -7.5898, "Africa/Casablanca"),
+  place("Algiers, DZ", 36.7538, 3.0588, "Africa/Algiers"),
+  place("Tunis, TN", 36.8065, 10.1815, "Africa/Tunis"),
+  place("Tripoli, LY", 32.8872, 13.1913, "Africa/Tripoli"),
+  place("Khartoum, SD", 15.5007, 32.5599, "Africa/Khartoum"),
+  place("Lagos, NG", 6.5244, 3.3792, "Africa/Lagos"),
+  place("Kano, NG", 12.0022, 8.592, "Africa/Lagos"),
+  place("Accra, GH", 5.6037, -0.187, "Africa/Accra"),
+  place("Dakar, SN", 14.7167, -17.4677, "Africa/Dakar"),
+  place("Addis Ababa, ET", 9.03, 38.74, "Africa/Addis_Ababa"),
+  place("Mogadishu, SO", 2.0469, 45.3182, "Africa/Mogadishu"),
+  place("Nairobi, KE", -1.2921, 36.8219, "Africa/Nairobi"),
+  place("Dar es Salaam, TZ", -6.7924, 39.2083, "Africa/Dar_es_Salaam"),
+  place("Johannesburg, ZA", -26.2041, 28.0473, "Africa/Johannesburg"),
+  place("Cape Town, ZA", -33.9249, 18.4241, "Africa/Johannesburg"),
+  // Europe
+  place("Birmingham, UK", 52.4862, -1.8904, "Europe/London"),
+  place("Manchester, UK", 53.4808, -2.2426, "Europe/London"),
+  place("Dublin, IE", 53.3498, -6.2603, "Europe/Dublin"),
+  place("Paris, FR", 48.8566, 2.3522, "Europe/Paris"),
+  place("Brussels, BE", 50.8503, 4.3517, "Europe/Brussels"),
+  place("Amsterdam, NL", 52.3676, 4.9041, "Europe/Amsterdam"),
+  place("Berlin, DE", 52.52, 13.405, "Europe/Berlin"),
+  place("Copenhagen, DK", 55.6761, 12.5683, "Europe/Copenhagen"),
+  place("Stockholm, SE", 59.3293, 18.0686, "Europe/Stockholm"),
+  place("Oslo, NO", 59.9139, 10.7522, "Europe/Oslo"),
+  place("Zurich, CH", 47.3769, 8.5417, "Europe/Zurich"),
+  place("Vienna, AT", 48.2082, 16.3738, "Europe/Vienna"),
+  place("Madrid, ES", 40.4168, -3.7038, "Europe/Madrid"),
+  place("Rome, IT", 41.9028, 12.4964, "Europe/Rome"),
+  place("Sarajevo, BA", 43.8563, 18.4131, "Europe/Sarajevo"),
+  place("Moscow, RU", 55.7558, 37.6173, "Europe/Moscow"),
+  // North America
+  place("New York, US", 40.7128, -74.006, "America/New_York"),
+  place("Chicago, US", 41.8781, -87.6298, "America/Chicago"),
+  place("Houston, US", 29.7604, -95.3698, "America/Chicago"),
+  place("Dallas, US", 32.7767, -96.797, "America/Chicago"),
+  place("Detroit, US", 42.3314, -83.0458, "America/Detroit"),
+  place("Washington, DC, US", 38.9072, -77.0369, "America/New_York"),
+  place("Denver, US", 39.7392, -104.9903, "America/Denver"),
+  place("Phoenix, US", 33.4484, -112.074, "America/Phoenix"),
+  place("Los Angeles, US", 34.0522, -118.2437, "America/Los_Angeles"),
+  place("Montreal, CA", 45.5017, -73.5673, "America/Toronto"),
+  place("Calgary, CA", 51.0447, -114.0719, "America/Edmonton"),
+  place("Vancouver, CA", 49.2827, -123.1207, "America/Vancouver"),
+  place("Winnipeg, CA", 49.8951, -97.1384, "America/Winnipeg"),
+  place("Mexico City, MX", 19.4326, -99.1332, "America/Mexico_City"),
+  // South America and Oceania
+  place("São Paulo, BR", -23.5505, -46.6333, "America/Sao_Paulo", "Sao Paulo"),
+  place(
+    "Buenos Aires, AR",
+    -34.6037,
+    -58.3816,
+    "America/Argentina/Buenos_Aires",
+  ),
+  place("Sydney, AU", -33.8688, 151.2093, "Australia/Sydney"),
+  place("Melbourne, AU", -37.8136, 144.9631, "Australia/Melbourne"),
+  place("Brisbane, AU", -27.4698, 153.0251, "Australia/Brisbane"),
+  place("Perth, AU", -31.9505, 115.8605, "Australia/Perth"),
+  place("Auckland, NZ", -36.8485, 174.7633, "Pacific/Auckland"),
 ];
-export function dateKey(date = new Date(), timezone = "Asia/Karachi") {
+// Just the settings fields a place sets (no search spelling).
+export function placeSettings(p: Place) {
+  return {
+    city: p.city,
+    latitude: p.latitude,
+    longitude: p.longitude,
+    timezone: p.timezone,
+    method: p.method,
+    hanafi: p.hanafi,
+  };
+}
+// The timezone this device's clock uses, or UTC when it cannot be read.
+export function browserTimezone() {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  } catch {
+    return "UTC";
+  }
+}
+// Minutes ahead of UTC in this timezone at this moment (NaN when invalid).
+export function utcOffset(timezone: string, at = new Date()) {
+  try {
+    const parts = Object.fromEntries(
+      new Intl.DateTimeFormat("en-US", {
+        timeZone: timezone,
+        hourCycle: "h23",
+        year: "numeric",
+        month: "numeric",
+        day: "numeric",
+        hour: "numeric",
+        minute: "numeric",
+      })
+        .formatToParts(at)
+        .map((p) => [p.type, p.value]),
+    );
+    const local = Date.UTC(
+      +parts.year,
+      +parts.month - 1,
+      +parts.day,
+      +parts.hour,
+      +parts.minute,
+    );
+    return Math.round(
+      (local - Math.floor(at.getTime() / 60000) * 60000) / 60000,
+    );
+  } catch {
+    return NaN;
+  }
+}
+// Great-circle distance in kilometres.
+export function distanceKm(
+  a: { latitude: number; longitude: number },
+  b: { latitude: number; longitude: number },
+) {
+  const rad = Math.PI / 180,
+    dLat = (b.latitude - a.latitude) * rad,
+    dLon = (b.longitude - a.longitude) * rad,
+    h =
+      Math.sin(dLat / 2) ** 2 +
+      Math.cos(a.latitude * rad) *
+        Math.cos(b.latitude * rad) *
+        Math.sin(dLon / 2) ** 2;
+  return 12742 * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+// Known cities nearest to a point, closest first.
+export function nearestCities(
+  point: { latitude: number; longitude: number },
+  count = 6,
+) {
+  return [...CITIES]
+    .sort((a, b) => distanceKm(point, a) - distanceKm(point, b))
+    .slice(0, count);
+}
+// The first city listed in this timezone, if there is one.
+export function cityInTimezone(timezone: string) {
+  const zone = canonicalZone(timezone);
+  return CITIES.find((c) => c.timezone === zone);
+}
+// Where a new account starts: the main known city in the device's timezone,
+// otherwise the known city whose clock matches the device's most closely.
+export function placeForTimezone(timezone: string, at = new Date()): Place {
+  const match = cityInTimezone(timezone);
+  if (match) return match;
+  const offset = utcOffset(timezone, at);
+  if (Number.isNaN(offset)) return CITIES[0];
+  return CITIES.reduce((best, c) =>
+    Math.abs(utcOffset(c.timezone, at) - offset) <
+    Math.abs(utcOffset(best.timezone, at) - offset)
+      ? c
+      : best,
+  );
+}
+// A position from the device's GPS, named after a known city when one is
+// close and given the method recommended for the device's timezone.
+export function gpsPlace(
+  latitude: number,
+  longitude: number,
+  timezone = browserTimezone(),
+): Place {
+  const [near] = nearestCities({ latitude, longitude }, 1);
+  return {
+    city:
+      near && distanceKm({ latitude, longitude }, near) <= 60
+        ? "Near " + near.city
+        : "Current location",
+    latitude,
+    longitude,
+    timezone,
+    ...recommendedMethod(timezone),
+  };
+}
+const fold = (text: string) =>
+  text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+// Cities whose name (or other spelling) contains the search, best first.
+export function searchCities(query: string, limit = 8) {
+  const q = fold(query.trim());
+  if (!q) return [];
+  const starts = (c: Place) =>
+    [c.city, c.aka ?? ""].some((name) => fold(name).startsWith(q));
+  return CITIES.filter((c) => fold(c.city + " " + (c.aka ?? "")).includes(q))
+    .sort((a, b) => Number(starts(b)) - Number(starts(a)))
+    .slice(0, limit);
+}
+// True when the device's clock is in a different UTC offset from the saved
+// timezone right now, as after travelling.
+export function clockDiffers(saved: string, device: string, at = new Date()) {
+  const a = utcOffset(saved, at),
+    b = utcOffset(device, at);
+  return !Number.isNaN(a) && !Number.isNaN(b) && a !== b;
+}
+export function dateKey(date = new Date(), timezone = browserTimezone()) {
   return new Intl.DateTimeFormat("en-CA", {
     timeZone: timezone,
     year: "numeric",
@@ -162,11 +497,12 @@ export function prayerTimes(
   const params =
     typeof factory === "function" ? factory() : CalculationMethod.Karachi();
   params.madhab = settings.hanafi ? Madhab.Hanafi : Madhab.Shafi;
-  return new PrayerTimes(
-    new Coordinates(settings.latitude, settings.longitude),
-    new Date(y, m - 1, d),
-    params,
-  );
+  const coordinates = new Coordinates(settings.latitude, settings.longitude);
+  // Above 48° the twilight angles can fail in summer, and adhan's default
+  // (middle of the night) would push Isha past midnight; a seventh of the
+  // night keeps Fajr and Isha on their own day, as most of those mosques do.
+  params.highLatitudeRule = HighLatitudeRule.recommended(coordinates);
+  return new PrayerTimes(coordinates, new Date(y, m - 1, d), params);
 }
 // True once a prayer's own time has ended: Fajr at sunrise, Isha at the next
 // day's Fajr, and every other prayer when the next one begins.
