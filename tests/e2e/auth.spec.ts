@@ -44,7 +44,17 @@ test("new account starts empty, persists its first prayer, and clears on sign-ou
   await expect(setup).toBeVisible();
   await expect(setup.getByLabel("Your name")).toHaveValue("");
   await setup.getByLabel("Your name").fill("Amina");
+  // The browser is on Pakistan time, so setup starts at Lahore.
+  await expect(
+    setup.getByRole("radio", { name: /Lahore, PK/ }),
+  ).toHaveAttribute("aria-checked", "true");
+  await setup.getByLabel("Search cities").fill("dub");
   await setup.getByRole("radio", { name: /Dubai, AE/ }).click();
+  await expect(setup.getByRole("radio", { name: /Dubai, AE/ })).toHaveAttribute(
+    "aria-checked",
+    "true",
+  );
+  await setup.getByLabel("Search cities").fill("lahore");
   await setup.getByRole("radio", { name: /Lahore, PK/ }).click();
   await setup.getByRole("button", { name: "Start my journey" }).click();
   await expect(page.getByRole("status")).toContainText("Choose male or female");
