@@ -41,8 +41,10 @@ import {
   Download,
   Share as ShareIcon,
   SquarePlus,
+  Compass,
 } from "lucide-react";
 import { useSaff } from "@/lib/use-saff";
+import { QiblaFinder } from "@/components/qibla";
 import {
   PRAYERS,
   NAMES,
@@ -510,6 +512,7 @@ export default function Saff() {
       | "character"
       | "honesty"
       | "confirm"
+      | "qibla"
     >(null),
     [now, setNow] = useState(new Date()),
     [toast, setToast] = useState(""),
@@ -1216,13 +1219,30 @@ export default function Saff() {
           },
     streak: streak(records, today),
     streakLabel: streak(records, today) + "-day streak of all five prayers",
-    hijriDate:
-      now.toLocaleDateString("en-US", {
-        weekday: "short",
-        timeZone: settings.timezone,
-      }) +
-      " · " +
-      todayLabel,
+    // The template's date slot also carries the Qibla button; globals.css
+    // lays both out in the location row (see .today-date and .qibla-open).
+    hijriDate: (
+      <>
+        <span className="today-date">
+          {now.toLocaleDateString("en-US", {
+            weekday: "short",
+            timeZone: settings.timezone,
+          }) +
+            " · " +
+            todayLabel}
+        </span>
+        <button
+          className="qibla-open"
+          onClick={() => open("qibla")}
+          aria-label="Qibla direction"
+        >
+          <span>
+            <Compass size={15} aria-hidden="true" />
+            Qibla
+          </span>
+        </button>
+      </>
+    ),
     city: {
       name: settings.city,
       asr: timeLabel(times.asr, settings.timezone),
@@ -1958,6 +1978,7 @@ export default function Saff() {
                 character: "Choose your character",
                 honesty: "A gentle check",
                 confirm: confirming?.title || "Are you sure?",
+                qibla: "Qibla direction",
               }[sheet]
             }
             close={() => {
@@ -2076,6 +2097,13 @@ export default function Saff() {
                   Leave {circle.name}
                 </button>
               </>
+            )}
+            {sheet === "qibla" && (
+              <QiblaFinder
+                latitude={settings.latitude}
+                longitude={settings.longitude}
+                city={settings.city}
+              />
             )}
             {sheet === "confirm" && confirming && (
               <>
