@@ -1697,6 +1697,8 @@ export default function Saff() {
             <motion.div
               className={"toast" + (sheet ? " over-sheet" : "")}
               role="status"
+              // The always-present region below announces it.
+              aria-live="off"
               initial={{ y: 20, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: 10, opacity: 0 }}
@@ -1709,6 +1711,10 @@ export default function Saff() {
             </motion.div>
           )}
       </AnimatePresence>
+      {/* Mounted before any message, so screen readers announce each one. */}
+      <div className="sr-only" aria-live="polite" aria-atomic="true">
+        {toast}
+      </div>
       <AnimatePresence>
         {sheet && sheet !== "location" && (
           <Sheet
