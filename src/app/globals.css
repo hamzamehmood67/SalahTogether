@@ -2037,6 +2037,49 @@ small {
   font-size: 11px;
   margin: 15px 5px 0;
 }
+/* Settings → Install Saff: the browser's prompt, or the iPhone steps. */
+.install-entry {
+  margin-top: 12px;
+}
+.install-entry .fine-print {
+  margin-top: 8px;
+  text-align: center;
+}
+.install-steps {
+  display: grid;
+  gap: 10px;
+  margin: 14px 0 0;
+  padding: 14px 16px;
+  list-style: none;
+  counter-reset: install-step;
+  border-radius: 13px;
+  background: #0d1130;
+  font-size: 12px;
+  color: var(--cream);
+}
+.install-steps li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  counter-increment: install-step;
+}
+.install-steps li::before {
+  content: counter(install-step);
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-right: 4px;
+  border-radius: 50%;
+  background: #f5b94222;
+  color: var(--gold);
+  font-size: 10px;
+  font-weight: 800;
+}
+.install-steps svg {
+  color: var(--gold);
+}
 /* Settings → Download my data, with the records-only CSV beside it. */
 .data-export {
   display: flex;
