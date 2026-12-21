@@ -61,6 +61,7 @@ import {
   timeLabel,
   badges,
   methodLabel,
+  METHODS,
   placeSettings,
   placeForTimezone,
   browserTimezone,
@@ -2132,47 +2133,53 @@ export default function Saff() {
                   value={draft.gender}
                   choose={(gender) => setDraft((d) => ({ ...d, gender }))}
                 />
-                <div className="form-grid">
-                  <label>
-                    Calculation method
-                    <select
-                      value={draft.method}
-                      onChange={(e) =>
-                        setDraft({ ...draft, method: e.target.value })
-                      }
-                    >
-                      {[
-                        "Karachi",
-                        "MuslimWorldLeague",
-                        "Egyptian",
-                        "UmmAlQura",
-                        "Dubai",
-                        "MoonsightingCommittee",
-                        "NorthAmerica",
-                        "Singapore",
-                        "Tehran",
-                        "Turkey",
-                      ].map((m) => (
-                        <option key={m}>{m}</option>
-                      ))}
-                    </select>
-                  </label>
-                  <label>
-                    Asr preference
-                    <select
-                      value={draft.hanafi ? "hanafi" : "standard"}
-                      onChange={(e) =>
-                        setDraft({
-                          ...draft,
-                          hanafi: e.target.value === "hanafi",
-                        })
-                      }
-                    >
-                      <option value="hanafi">Hanafi</option>
-                      <option value="standard">Standard</option>
-                    </select>
-                  </label>
+                <div className="section-title">
+                  <h3>Where you pray</h3>
                 </div>
+                <CityPicker
+                  value={draft}
+                  pick={(c) => setDraft((d) => ({ ...d, ...placeSettings(c) }))}
+                  useGps={() =>
+                    locate(
+                      (place) =>
+                        setDraft((d) => ({ ...d, ...placeSettings(place) })),
+                      () =>
+                        notify("Location unavailable. Choose a city below."),
+                    )
+                  }
+                />
+                <label>
+                  Calculation method
+                  <select
+                    value={draft.method}
+                    onChange={(e) =>
+                      setDraft({ ...draft, method: e.target.value })
+                    }
+                  >
+                    {METHODS.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Asr time
+                  <select
+                    value={draft.hanafi ? "hanafi" : "standard"}
+                    onChange={(e) =>
+                      setDraft({
+                        ...draft,
+                        hanafi: e.target.value === "hanafi",
+                      })
+                    }
+                  >
+                    <option value="standard">
+                      Standard (Shafiʿi, Maliki, Hanbali)
+                    </option>
+                    <option value="hanafi">Hanafi (later Asr)</option>
+                  </select>
+                </label>
                 <label>
                   City or location name
                   <input
