@@ -62,6 +62,29 @@ test("back closes a sheet and keeps the page under it", async ({ page }) => {
   await expect(current(page)).toHaveText("Circles");
 });
 
+test("back closes a sheet that a page opened itself", async ({ page }) => {
+  await mockSupabase(page);
+  await page.goto("/");
+  await nav(page).getByRole("button", { name: "Milestones" }).click();
+  const next = page.getByRole("button", { name: /^This leads to/ });
+  await next.click();
+  const sheet = page.getByRole("dialog");
+  await expect(sheet).toBeVisible();
+  await depth(page).toBe(2);
+  await page.goBack();
+  await expect(sheet).toHaveCount(0);
+  await expect(current(page)).toHaveText("Milestones");
+  await depth(page).toBe(1);
+  // Closed with its own button, it leaves nothing to press through.
+  await next.click();
+  await depth(page).toBe(2);
+  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(sheet).toHaveCount(0);
+  await depth(page).toBe(1);
+  await page.goBack();
+  await expect(current(page)).toHaveText("Today");
+});
+
 test("closing things in the app leaves no extra back presses", async ({
   page,
 }) => {
