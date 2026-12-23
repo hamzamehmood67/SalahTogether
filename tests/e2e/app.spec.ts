@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { mockSupabase } from "./supabase-fixture";
+import { mockSupabase, reload } from "./supabase-fixture";
 import { E2E_ORIGIN } from "./origin";
 let state: Awaited<ReturnType<typeof mockSupabase>>;
 test.beforeEach(async ({ page }) => {
@@ -46,7 +46,7 @@ test("mobile navigation, real history updates, and persistent preferences", asyn
   await page.getByRole("button", { name: "Save preferences" }).click();
   await expect(page.getByRole("heading", { name: "Amina" })).toBeVisible();
   expect(state.settings.gender).toBe("female");
-  await page.reload();
+  await reload(page);
   await expect(page.getByRole("heading", { name: "Amina" })).toBeVisible();
 });
 test("phones reach Settings from their character on Today", async ({
@@ -234,7 +234,7 @@ test("deleting the account needs typed confirmation and signs out", async ({
   await expect(page.locator(".reference-welcome")).toBeVisible();
   await expect(page.getByRole("status")).toContainText("deleted");
   expect(state.deleted).toBe(true);
-  await page.reload();
+  await reload(page);
   await expect(page.locator(".reference-welcome")).toBeVisible();
 });
 
@@ -308,7 +308,7 @@ test("circle admins decide who invites and members see their role", async ({
     friends.getByRole("button", { name: "Reset invite code" }),
   ).toHaveCount(0);
   state.circles.find((c) => c.id === "friends")!.membersCanInvite = true;
-  await page.reload();
+  await reload(page);
   await circlesTab.click();
   await settingsFor("Friends of the Masjid").click();
   await page
