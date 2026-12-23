@@ -1,18 +1,35 @@
 "use client";
-import { MoreHorizontal, Plus, Users } from "lucide-react";
-import { countDay } from "@/lib/domain";
+// The Circles tab: every circle you belong to and how each stands right now, plus
+// create and join.
+import { useMemo } from "react";
+import { MoreHorizontal, Plus } from "lucide-react";
+import { NAMES, timeLabel, type Circle } from "@/lib/domain";
+import {
+  inView,
+  othersSentence,
+  peopleAcross,
+  peopleOf,
+  rowOf,
+  rowSentence,
+  type Clock,
+  type Person,
+} from "@/lib/circle-stats";
+import { plural } from "@/lib/history";
 import { CheersInbox } from "../cheers";
 import type { PageProps } from "../pages";
-import { TabBar } from "../tab-bar";
+import { PageFrame } from "../tab-bar";
+import { characterBackground, memberColor } from "../ui";
+import { Face } from "./prayer-row";
 
-// The Circles tab: every circle the person belongs to, plus create and join.
-// It reuses the reference screens' frame classes so the tab bar, safe areas and
-// desktop layout behave like the designed screens.
+// The row on a card: enough of the circle to know it at a glance.
+const ON_CARD = 7;
 export default function CirclesPage({
   userId,
-  circles: list,
+  settings,
+  circles,
   today,
   currentIndex,
+  times,
   cheers,
   go,
   openCircle,
@@ -26,98 +43,158 @@ export default function CirclesPage({
   create: () => void;
   join: () => void;
 }) {
-  const circles = list.map((c) => ({
-    id: c.id,
-    name: c.name,
-    admin: c.owner === userId,
-    members: c.members.length,
-    kept: c.members.reduce(
-      (sum, m) => sum + countDay(m.records, m.localDate || today),
-      0,
-    ),
-    due: c.members.length * Math.max(0, currentIndex + 1),
-  }));
+  const clock = { today, begun: currentIndex + 1 };
+  const others = useMemo(
+    () => peopleAcross(circles, userId, today),
+    [circles, userId, today],
+  );
   return (
-    <div className="reference-screen circles-page">
-      <div className="circles-glow" aria-hidden="true" />
-      <div className="reference-content circles-content">
-        <header className="circles-header">
-          <h1>Your circles</h1>
-          <p>
-            {circles.length
-              ? circles.length +
-                (circles.length === 1 ? " circle" : " circles") +
-                " · praying side by side"
-              : "Pray side by side with the people you love"}
-          </p>
-        </header>
-        <CheersInbox cheers={cheers} circles={list} />
-        {circles.length ? (
-          <ul className="circles-list">
+    <PageFrame tab="circles" go={go} className="cir-list-page">
+      <header className="cir-list-head">
+        <h1>Your circles</h1>
+        <p>
+          {!circles.length
+            ? "Pray side by side with the people you love, wherever they are."
+            : circles.length > 1 && others.length
+              ? othersSentence(others, clock)
+              : // An only circle says the rest on its own card.
+                clock.begun
+                ? `It is ${NAMES[currentIndex]} time.`
+                : `Fajr is at ${timeLabel(times.fajr, settings.timezone)}.`}
+        </p>
+      </header>
+      <CheersInbox cheers={cheers} circles={circles} />
+      {circles.length ? (
+        <>
+          <ul className="cir-cards">
             {circles.map((c) => (
-              <li key={c.id} className="circle-card">
-                <button
-                  className="circle-card-main"
-                  onClick={() => openCircle(c.id)}
-                >
-                  <span className="circle-card-icon">
-                    <Users size={20} />
-                  </span>
-                  <span className="circle-card-text">
-                    <strong>{c.name}</strong>
-                    <small>
-                      {c.admin ? "Admin" : "Member"} · {c.members}{" "}
-                      {c.members === 1 ? "member" : "members"}
-                    </small>
-                    <span className="circle-card-progress">
-                      {c.due
-                        ? `${c.kept} of ${c.due} prayers kept today`
-                        : "No prayers due yet today"}
-                    </span>
-                    <span className="circle-card-bar" aria-hidden="true">
-                      <span
-                        style={{
-                          width:
-                            (c.due
-                              ? Math.min(100, (c.kept / c.due) * 100)
-                              : 0) + "%",
-                        }}
-                      />
-                    </span>
-                  </span>
-                </button>
-                <button
-                  className="circle-card-more"
-                  aria-label={"Settings for " + c.name}
-                  onClick={() => openSettings(c.id)}
-                >
-                  <MoreHorizontal size={20} />
-                </button>
-              </li>
+              <CircleCard
+                key={c.id}
+                circle={c}
+                people={peopleOf(c, userId, today)}
+                clock={clock}
+                admin={c.owner === userId}
+                open={() => openCircle(c.id)}
+                openSettings={() => openSettings(c.id)}
+              />
             ))}
           </ul>
-        ) : (
-          <div className="circles-empty">
-            <span className="circle-card-icon">
-              <Users size={22} />
-            </span>
-            <strong>No circles yet</strong>
-            <p>
-              Start one for your family or friends, or join with an invite code.
-            </p>
+          <div className="cir-more">
+            <button type="button" className="cir-button" onClick={create}>
+              <Plus size={18} aria-hidden="true" />
+              Create a circle
+            </button>
+            <button type="button" className="cir-button" onClick={join}>
+              Join with a code
+            </button>
           </div>
-        )}
-        <div className="circles-actions">
-          <button className="primary full" onClick={create}>
-            <Plus size={18} />
+        </>
+      ) : (
+        <section className="cir-none">
+          <div className="cir-mini" aria-hidden="true">
+            <span className="cir-mini-place" />
+            <span className="cir-mini-place" />
+            <span className="cir-mini-place">
+              <span
+                className="cir-face"
+                style={{
+                  background: characterBackground(
+                    settings.gender,
+                    memberColor(0),
+                  ),
+                }}
+              />
+            </span>
+            <span className="cir-mini-place" />
+            <span className="cir-mini-place" />
+          </div>
+          <h2>Make a row of your own</h2>
+          <p>
+            Saff means the row of people standing together in prayer. Start one
+            with your family or friends, or join one with the code they sent
+            you.
+          </p>
+          <button type="button" className="cir-button gold" onClick={create}>
+            <Plus size={19} aria-hidden="true" />
             Create a circle
           </button>
-          <button className="secondary full" onClick={join}>
+          <button type="button" className="cir-button" onClick={join}>
             Join with a code
           </button>
-        </div>
-      </div>
-      <TabBar tab="circles" go={go} />
-    </div>
+        </section>
+      )}
+    </PageFrame>
+  );
+}
+
+function CircleCard({
+  circle,
+  people,
+  clock,
+  admin,
+  open,
+  openSettings,
+}: {
+  circle: Circle;
+  people: Person[];
+  clock: Clock;
+  admin: boolean;
+  open: () => void;
+  openSettings: () => void;
+}) {
+  const view = inView(clock);
+  const row = rowOf(people, view.day, view.prayer, clock);
+  const owner = circle.members.find((m) => m.id === circle.owner)?.name;
+  const alone = people.length < 2;
+  return (
+    <li
+      className={"cir-card" + (row.complete && !alone ? " cir-complete" : "")}
+    >
+      <button type="button" className="cir-card-open" onClick={open}>
+        <strong>{circle.name}</strong>
+        <span className="cir-card-now">
+          {alone
+            ? "There is room beside you"
+            : rowSentence(
+                row,
+                view.prayer,
+                view.lastNight ? "last night" : "now",
+              )}
+        </span>
+        <span className="cir-mini" aria-hidden="true">
+          {row.places.slice(0, ON_CARD).map(({ person, standing }) => (
+            <span
+              key={person.member.id}
+              className="cir-mini-place"
+              data-standing={standing}
+            >
+              <Face person={person} />
+            </span>
+          ))}
+          {alone && <span className="cir-mini-place" />}
+          {people.length > ON_CARD && (
+            <span className="cir-mini-more">+{people.length - ON_CARD}</span>
+          )}
+        </span>
+        <span className="cir-card-role">
+          {alone
+            ? "Only you so far"
+            : plural(people.length, "person", "people")}
+          {admin
+            ? ". You are the admin."
+            : owner
+              ? `. ${owner} is the admin.`
+              : "."}
+        </span>
+      </button>
+      <button
+        type="button"
+        className="cir-card-more"
+        aria-label={"Settings for " + circle.name}
+        onClick={openSettings}
+      >
+        <MoreHorizontal size={20} aria-hidden="true" />
+      </button>
+    </li>
   );
 }
