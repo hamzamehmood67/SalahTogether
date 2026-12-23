@@ -1,5 +1,5 @@
 import { test, expect, type Locator, type Page } from "@playwright/test";
-import { mockSupabase, receivedCheer } from "./supabase-fixture";
+import { mockSupabase, receivedCheer, reload } from "./supabase-fixture";
 
 const start = async (
   page: Page,
@@ -104,7 +104,7 @@ test("sends one back by keyboard, then changes the word", async ({ page }) => {
     ["member1", "barakallah"],
   ]);
   // It is still there on the next visit; Escape leaves it as it is.
-  await page.reload();
+  await reload(page);
   await tab(page, "Circles");
   await reply.click();
   await expect(sheet).toContainText("You said “Barakallah” today.");

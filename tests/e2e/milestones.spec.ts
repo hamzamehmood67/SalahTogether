@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { mockSupabase } from "./supabase-fixture";
+import { mockSupabase, reload } from "./supabase-fixture";
 import {
   PRAYERS,
   shiftDate,
@@ -161,7 +161,7 @@ test.describe("the page", () => {
     await expect(chosen).toContainText(
       "Pray Dhuhr or Jumu’ah on Friday 2 October, then on 2 more Fridays.",
     );
-    await page.reload();
+    await reload(page);
     await today(page);
     await openPage(page);
     await expect(chosen).toContainText("Four Fridays");
