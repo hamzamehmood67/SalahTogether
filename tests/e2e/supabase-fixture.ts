@@ -63,6 +63,18 @@ export function receivedCheer(
   };
 }
 // Browser-only network fixtures. Nothing here is imported by the app.
+// Reloads soon after something was closed. Closing it takes one step back in the
+// browser's history, and Chrome abandons a reload (ERR_ABORTED) when that step
+// lands while the reload is still loading. A person would press reload again.
+export async function reload(page: Page) {
+  try {
+    await page.reload();
+  } catch (e) {
+    if (!String(e).includes("ERR_ABORTED")) throw e;
+    await page.reload();
+  }
+}
+
 export async function mockSupabase(
   page: Page,
   options: {
