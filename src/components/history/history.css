@@ -19,6 +19,9 @@
 .saff-mark .pillar.later {
   fill: rgba(167, 173, 207, 0.13);
 }
+.saff-mark .pillar.faded {
+  opacity: 0.22;
+}
 .saff-mark-key {
   display: flex;
   align-items: center;

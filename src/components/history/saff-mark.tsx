@@ -25,11 +25,14 @@ export function pillarsLabel(states: PillarState[]) {
 export function SaffMark({
   states,
   size = 32,
+  focus,
   label,
   className = "",
 }: {
   states: PillarState[];
   size?: number;
+  // Index of one prayer to bring forward; the other pillars fade back.
+  focus?: number;
   // Read out in place of the picture. Leave out where text beside it says the same.
   label?: string;
   className?: string;
@@ -48,7 +51,11 @@ export function SaffMark({
       {states.map((state, i) => (
         <path
           key={i}
-          className={"pillar " + state}
+          className={
+            "pillar " +
+            state +
+            (focus !== undefined && focus !== i ? " faded" : "")
+          }
           d={`M${1 + i * 6.6} 32V${TOPS[i] + 2.6}a2.6 2.6 0 0 1 5.2 0V32Z`}
         />
       ))}

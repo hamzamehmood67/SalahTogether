@@ -22,7 +22,7 @@ export function DayPrayers({
   saving?: string[];
 }) {
   return (
-    <ul className="day-prayers">
+    <ul className="prayers-of-day">
       {PRAYERS.map((p, i) => {
         const done = prayedOn(index, day, p),
           later = !done && i >= due;

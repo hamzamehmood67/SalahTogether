@@ -21,6 +21,7 @@ export function MonthCalendar({
   today,
   openToday,
   selected,
+  focus,
   onSelect,
   onMonth,
   firstMonth,
@@ -31,6 +32,8 @@ export function MonthCalendar({
   // How many of today's prayers have begun.
   openToday: number;
   selected?: string;
+  // Index of one prayer to follow through the month.
+  focus?: number;
   onSelect: (day: string) => void;
   // Shows the arrows; leave out when the page has its own month switch.
   onMonth?: (month: string) => void;
@@ -97,6 +100,7 @@ export function MonthCalendar({
                 <span>{Number(day.slice(8))}</span>
                 <SaffMark
                   size={26}
+                  focus={focus}
                   states={pillarStates(
                     (p) => prayedOn(index, day, p),
                     dueOn(day, today, openToday),
