@@ -303,6 +303,8 @@ test("the goal is honest about what a month can hold, and only the admin changes
     ),
   ).toBeVisible();
   await page.getByRole("button", { name: "Change the goal" }).click();
+  // The suggested goal is already filled in.
+  await expect(page.getByLabel("Monthly prayer goal")).toHaveValue("270");
   await page.getByLabel("Monthly prayer goal").fill("80");
   await page.getByRole("button", { name: "Save goal" }).click();
   await expect(
