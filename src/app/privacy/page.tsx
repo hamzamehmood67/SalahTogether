@@ -14,7 +14,7 @@ export default function Privacy() {
         ← Back to Saff
       </a>
       <h1>Privacy policy</h1>
-      <p className="muted">Last updated 21 December 2026</p>
+      <p className="muted">Last updated 23 December 2026</p>
       <p>
         Saff is a prayer tracker you can share with family and friends. This
         page explains what Saff stores, who can see it, and how to remove it.
@@ -63,9 +63,19 @@ export default function Privacy() {
         Your browser keeps your sign-in session, any invite you opened before
         signing in, and whether we have already offered you notifications or
         asked you to choose a character, in local storage. Saff has no
-        advertising, analytics or tracking cookies, and we do not sell your
-        data. Our hosting and database providers may keep standard technical
-        logs, such as IP addresses, for security and operations.
+        advertising or tracking cookies, and we do not sell your data. Our
+        hosting and database providers may keep standard technical logs, such as
+        IP addresses, for security and operations.
+      </p>
+      <p>
+        To count visits and see which pages are used, Saff uses Vercel Web
+        Analytics, which sets no cookies. For each page view it records the
+        page’s path, the site that sent you there, your country, and your
+        browser, operating system and type of device. Anything after the path is
+        removed before it is sent, so invite codes and sign-in links are never
+        recorded; an invite link counts as /join/[code]. Vercel Web Analytics
+        does not store your IP address, cannot identify you, and never sees your
+        prayer records or anything else in your account.
       </p>
       <p>
         Your prayer records show that you practise Islam, which data protection
@@ -84,6 +94,10 @@ export default function Privacy() {
           share your precise location, tell us your character, and turn on
           notifications. You can undo any of these in Settings, or delete your
           account, at any time.
+        </li>
+        <li>
+          <strong>Improving Saff</strong>: anonymous visit counts show us which
+          pages people use, without identifying anyone.
         </li>
         <li>
           <strong>Keeping Saff safe</strong>: our providers’ technical logs are
@@ -115,7 +129,8 @@ export default function Privacy() {
           <strong>Supabase</strong> hosts the database and handles sign-in.
         </li>
         <li>
-          <strong>Vercel</strong> hosts the app and runs the reminder service.
+          <strong>Vercel</strong> hosts the app, runs the reminder service, and
+          provides the cookieless visit counts described above.
         </li>
         <li>
           <strong>Our email delivery provider</strong> sends sign-in emails on
