@@ -30,8 +30,10 @@ test("mobile navigation, real history updates, and persistent preferences", asyn
     .getByRole("navigation", { name: "Mobile navigation" })
     .getByRole("button", { name: "Milestones" })
     .click();
-  await page.getByRole("button", { name: "First Step" }).click();
-  await expect(page.getByRole("heading", { name: "First Step" })).toBeVisible();
+  await page.getByRole("button", { name: /^First step, reached/ }).click();
+  const firstStep = page.getByRole("dialog", { name: "First step" });
+  await expect(firstStep.getByText(/Your first prayer/)).toBeVisible();
+  await firstStep.getByRole("button", { name: "Close" }).click();
   await page
     .getByRole("navigation", { name: "Mobile navigation" })
     .getByRole("button", { name: "Today" })
@@ -84,9 +86,7 @@ test("create circle with disclosure and edit goal", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "Achievements" }),
   ).toBeVisible();
-  await page
-    .getByRole("button", { name: "Back to The Rahman Family" })
-    .click();
+  await page.getByRole("button", { name: "Back to The Rahman Family" }).click();
   await page.getByRole("button", { name: "Back to your circles" }).click();
   await page.getByRole("button", { name: "Create a circle" }).click();
   await expect(page.getByText(/existing prayer history/)).toBeVisible();

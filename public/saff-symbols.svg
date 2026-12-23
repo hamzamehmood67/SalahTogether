@@ -19,6 +19,17 @@
 <linearGradient id="gMedVioletIn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5B3FC4"></stop><stop offset="1" stop-color="#2F1F7A"></stop></linearGradient>
 <radialGradient id="gMedTeal" cx="0.35" cy="0.3" r="0.8"><stop offset="0" stop-color="#C4FFEE"></stop><stop offset="0.5" stop-color="#3FD1A8"></stop><stop offset="1" stop-color="#16806E"></stop></radialGradient>
 <linearGradient id="gMedTealIn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1B8A74"></stop><stop offset="1" stop-color="#0B4A3F"></stop></linearGradient>
+<radialGradient id="gMedRose" cx="0.35" cy="0.3" r="0.8"><stop offset="0" stop-color="#FFE3EA"></stop><stop offset="0.5" stop-color="#FF8FAB"></stop><stop offset="1" stop-color="#BF3F6A"></stop></radialGradient>
+<linearGradient id="gMedRoseIn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B03A66"></stop><stop offset="1" stop-color="#641A40"></stop></linearGradient>
+<radialGradient id="gMedPearl" cx="0.35" cy="0.3" r="0.8"><stop offset="0" stop-color="#FFFFFF"></stop><stop offset="0.5" stop-color="#DAD8F2"></stop><stop offset="1" stop-color="#8582B5"></stop></radialGradient>
+<linearGradient id="gMedPearlIn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4E539B"></stop><stop offset="1" stop-color="#262A62"></stop></linearGradient>
+<linearGradient id="gMat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF8FAB"></stop><stop offset="1" stop-color="#B8336A"></stop></linearGradient>
+<linearGradient id="gMatIn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6A2A8C"></stop><stop offset="1" stop-color="#43185F"></stop></linearGradient>
+<radialGradient id="gDome" cx="0.35" cy="0.3" r="0.85"><stop offset="0" stop-color="#FFFFFF"></stop><stop offset="0.55" stop-color="#FFE9AE"></stop><stop offset="1" stop-color="#E49A30"></stop></radialGradient>
+<radialGradient id="gRose" cx="0.35" cy="0.25" r="0.85"><stop offset="0" stop-color="#FFE3EA"></stop><stop offset="0.5" stop-color="#FF9DBB"></stop><stop offset="1" stop-color="#C9497A"></stop></radialGradient>
+<radialGradient id="gSky" cx="0.35" cy="0.25" r="0.85"><stop offset="0" stop-color="#E6F5FF"></stop><stop offset="0.5" stop-color="#7CC4FF"></stop><stop offset="1" stop-color="#2F78CC"></stop></radialGradient>
+<linearGradient id="gLeaf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F0FFB0"></stop><stop offset="0.55" stop-color="#A4E45E"></stop><stop offset="1" stop-color="#4FA83A"></stop></linearGradient>
+<radialGradient id="gLamp" cx="0.5" cy="0.55" r="0.6"><stop offset="0" stop-color="#FFFBE0"></stop><stop offset="0.5" stop-color="#FFD66A"></stop><stop offset="1" stop-color="#F58F1F"></stop></radialGradient>
 <radialGradient id="gShadow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#000000" stop-opacity="0.45"></stop><stop offset="1" stop-color="#000000" stop-opacity="0"></stop></radialGradient>
 <filter id="fSoft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur sc-camel-std-deviation="1.2"></feGaussianBlur></filter>
 <clipPath id="cpTop"><rect x="0" y="0" width="64" height="39"></rect></clipPath>
@@ -134,6 +145,76 @@
 <circle cx="32" cy="27" r="23" fill="url(#gMedTeal)"></circle>
 <circle cx="32" cy="27" r="17" fill="url(#gMedTealIn)"></circle>
 <circle cx="32" cy="27" r="17" fill="none" stroke="#C4FFEE" stroke-opacity="0.5" stroke-width="1.2"></circle>
+<ellipse cx="23" cy="13" rx="7" ry="3.5" fill="#ffffff" opacity="0.6" filter="url(#fSoft)"></ellipse>
+</symbol>
+<symbol id="icoMat" viewBox="0 0 64 64">
+<g fill="#FFE9AE"><rect x="17" y="4" width="2.6" height="6" rx="1.3"></rect><rect x="23.8" y="4" width="2.6" height="6" rx="1.3"></rect><rect x="30.7" y="4" width="2.6" height="6" rx="1.3"></rect><rect x="37.6" y="4" width="2.6" height="6" rx="1.3"></rect><rect x="44.4" y="4" width="2.6" height="6" rx="1.3"></rect><rect x="17" y="54" width="2.6" height="6" rx="1.3"></rect><rect x="23.8" y="54" width="2.6" height="6" rx="1.3"></rect><rect x="30.7" y="54" width="2.6" height="6" rx="1.3"></rect><rect x="37.6" y="54" width="2.6" height="6" rx="1.3"></rect><rect x="44.4" y="54" width="2.6" height="6" rx="1.3"></rect></g>
+<rect x="13" y="8" width="38" height="48" rx="5" fill="url(#gMat)"></rect>
+<rect x="17" y="12" width="30" height="40" rx="3" fill="none" stroke="#FFE9AE" stroke-width="2"></rect>
+<path d="M22 48 V30 C22 23 28 21 32 16 C36 21 42 23 42 30 V48 Z" fill="url(#gMatIn)"></path>
+<path d="M22 48 V30 C22 23 28 21 32 16 C36 21 42 23 42 30 V48 Z" fill="none" stroke="#FFD36B" stroke-width="1.6"></path>
+<circle cx="32" cy="34" r="3.4" fill="url(#gStar)"></circle>
+<ellipse cx="21" cy="14" rx="5" ry="2.4" fill="#ffffff" opacity="0.5" filter="url(#fSoft)"></ellipse>
+</symbol>
+<symbol id="icoDome" viewBox="0 0 64 64">
+<path d="M35.5 1.5 A5 5 0 1 0 35.5 10.2 A4 4 0 1 1 35.5 1.5 Z" fill="url(#gStar)"></path>
+<rect x="30.8" y="9" width="2.4" height="7" rx="1.2" fill="#FFD36B"></rect>
+<path d="M32 13 C36 21 53 25 53 40 H11 C11 25 28 21 32 13 Z" fill="url(#gDome)"></path>
+<ellipse cx="23" cy="29" rx="5" ry="3" fill="#ffffff" opacity="0.75" filter="url(#fSoft)" transform="rotate(-32 23 29)"></ellipse>
+<rect x="7" y="39" width="50" height="19" rx="4" fill="url(#gCloud)"></rect>
+<rect x="7" y="39" width="50" height="4" rx="2" fill="#F5B942"></rect>
+<path d="M27 58 V51 A5 5 0 0 1 37 51 V58 Z" fill="#3A3E9C"></path>
+<path d="M14 54 V50.5 A3 3 0 0 1 20 50.5 V54 Z" fill="#8C92FF"></path>
+<path d="M44 54 V50.5 A3 3 0 0 1 50 50.5 V54 Z" fill="#8C92FF"></path>
+</symbol>
+<symbol id="icoPeople" viewBox="0 0 64 64">
+<path d="M3 57 V44 A10.5 10.5 0 0 1 24 44 V57 Z" fill="url(#gRose)"></path>
+<circle cx="13.5" cy="25" r="7.5" fill="url(#gRose)"></circle>
+<path d="M40 57 V44 A10.5 10.5 0 0 1 61 44 V57 Z" fill="url(#gSky)"></path>
+<circle cx="50.5" cy="25" r="7.5" fill="url(#gSky)"></circle>
+<path d="M20 58 V37 A12 12 0 0 1 44 37 V58 Z" fill="url(#gGold)"></path>
+<circle cx="32" cy="14" r="8.8" fill="url(#gGold)"></circle>
+<ellipse cx="29" cy="10" rx="3.4" ry="2" fill="#ffffff" opacity="0.7" filter="url(#fSoft)"></ellipse>
+<rect x="23.4" y="36" width="2.4" height="14" rx="1.2" fill="#ffffff" opacity="0.5"></rect>
+</symbol>
+<symbol id="icoSprout" viewBox="0 0 64 64">
+<ellipse cx="32" cy="55" rx="20" ry="5.5" fill="url(#gArchC)"></ellipse>
+<path d="M30.2 55 C30.2 46 30 41 31 33 H34 C33.6 41 33.8 47 33.8 55 Z" fill="#4FA83A"></path>
+<path d="M32 40 C18 41 8 33 7 18 C21 17 32 25 32 40 Z" fill="url(#gLeaf)"></path>
+<path d="M32 34 C31 19 41 8 57 7 C58 23 48 34 32 34 Z" fill="url(#gLeaf)"></path>
+<path d="M32 40 C27 32 20 26 13 23 M32 34 C38 26 44 19 51 13" fill="none" stroke="#3E8F2E" stroke-opacity="0.55" stroke-width="1.6" stroke-linecap="round"></path>
+<ellipse cx="17" cy="23" rx="5" ry="2.4" fill="#ffffff" opacity="0.6" filter="url(#fSoft)" transform="rotate(28 17 23)"></ellipse>
+<ellipse cx="44" cy="14" rx="5" ry="2.4" fill="#ffffff" opacity="0.6" filter="url(#fSoft)" transform="rotate(-32 44 14)"></ellipse>
+</symbol>
+<symbol id="icoLantern" viewBox="0 0 64 64">
+<circle cx="32" cy="7" r="4.2" fill="none" stroke="#FFD36B" stroke-width="2.6"></circle>
+<path d="M32 10 C35 15 45 16 46 23 H18 C19 16 29 15 32 10 Z" fill="url(#gArchC)"></path>
+<path d="M17 25 H47 L43 49 H21 Z" fill="url(#gLamp)"></path>
+<path d="M32 24 V50 M24.5 24 L27 50 M39.5 24 L37 50" stroke="#B8740F" stroke-width="1.8" fill="none"></path>
+<path d="M17 25 H47 L43 49 H21 Z" fill="none" stroke="#E49A30" stroke-width="2.4" stroke-linejoin="round"></path>
+<rect x="14.5" y="21.5" width="35" height="4.5" rx="2.25" fill="url(#gArch)"></rect>
+<rect x="18" y="48" width="28" height="5" rx="2.5" fill="url(#gArch)"></rect>
+<rect x="22" y="53" width="20" height="5" rx="2.5" fill="#C4841A"></rect>
+<ellipse cx="26" cy="17.5" rx="4" ry="1.8" fill="#ffffff" opacity="0.6" filter="url(#fSoft)"></ellipse>
+</symbol>
+<symbol id="medRose" viewBox="0 0 64 64">
+<ellipse cx="32" cy="61" rx="18" ry="2.5" fill="url(#gShadow)"></ellipse>
+<path d="M21 38 L15 58 L22 55 L26 61 L31 42 Z" fill="#7652C9"></path>
+<path d="M43 38 L49 58 L42 55 L38 61 L33 42 Z" fill="#553AA6"></path>
+<circle cx="32" cy="29" r="23" fill="#7E2348"></circle>
+<circle cx="32" cy="27" r="23" fill="url(#gMedRose)"></circle>
+<circle cx="32" cy="27" r="17" fill="url(#gMedRoseIn)"></circle>
+<circle cx="32" cy="27" r="17" fill="none" stroke="#FFE3EA" stroke-opacity="0.5" stroke-width="1.2"></circle>
+<ellipse cx="23" cy="13" rx="7" ry="3.5" fill="#ffffff" opacity="0.6" filter="url(#fSoft)"></ellipse>
+</symbol>
+<symbol id="medPearl" viewBox="0 0 64 64">
+<ellipse cx="32" cy="61" rx="18" ry="2.5" fill="url(#gShadow)"></ellipse>
+<path d="M21 38 L15 58 L22 55 L26 61 L31 42 Z" fill="#3FD1A8"></path>
+<path d="M43 38 L49 58 L42 55 L38 61 L33 42 Z" fill="#16806E"></path>
+<circle cx="32" cy="29" r="23" fill="#5F5C90"></circle>
+<circle cx="32" cy="27" r="23" fill="url(#gMedPearl)"></circle>
+<circle cx="32" cy="27" r="17" fill="url(#gMedPearlIn)"></circle>
+<circle cx="32" cy="27" r="17" fill="none" stroke="#FFFFFF" stroke-opacity="0.5" stroke-width="1.2"></circle>
 <ellipse cx="23" cy="13" rx="7" ry="3.5" fill="#ffffff" opacity="0.6" filter="url(#fSoft)"></ellipse>
 </symbol>
 </svg>

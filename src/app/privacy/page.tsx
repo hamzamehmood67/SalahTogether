@@ -68,7 +68,8 @@ export default function Privacy() {
       <p>
         Your browser keeps your sign-in session, any invite you opened before
         signing in, whether we have already offered you notifications or asked
-        you to choose a character, and which kind words you have seen, in local
+        you to choose a character, which kind words you have seen, and which
+        milestones it has shown you or you chose to work towards, in local
         storage. Saff has no advertising or tracking cookies, and we do not sell
         your data. Our hosting and database providers may keep standard
         technical logs, such as IP addresses, for security and operations.
