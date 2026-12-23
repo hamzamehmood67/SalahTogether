@@ -1,1 +1,480 @@
 /* The insights page's own styles. Prefix: .ins- */
+.ins-page .reference-content {
+  gap: 0;
+}
+.ins-page h1,
+.ins-page h2 {
+  margin: 0;
+}
+.ins-page p {
+  margin: 0;
+  text-wrap: pretty;
+}
+.ins-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ins-header h1 {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.ins-switch {
+  display: flex;
+  padding: 3px;
+  border-radius: 17px;
+  background: rgba(255, 255, 255, 0.07);
+}
+.ins-switch button {
+  min-height: 44px;
+  padding: 0 13px;
+  border-radius: 14px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.ins-switch button:hover {
+  color: var(--cream);
+}
+.ins-switch button[aria-pressed="true"] {
+  background: rgba(246, 242, 233, 0.14);
+  color: var(--cream);
+}
+
+/* The sentence that opens the page. */
+.ins-opening {
+  margin-top: 24px;
+}
+.ins-opening h2 {
+  max-width: 26em;
+  font-size: 27px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.ins-opening p {
+  margin-top: 8px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.ins-body {
+  display: grid;
+  gap: 36px;
+  margin-top: 28px;
+}
+.ins-body h2 {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.ins-body h2 + p,
+.ins-streak p {
+  margin-top: 4px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+/* The picture: a week, a month or a year of marks. */
+.ins-picture {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  outline: none;
+}
+.ins-period {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+}
+.ins-period p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  font-size: 15px;
+}
+.ins-period p span {
+  color: var(--muted);
+}
+.ins-period > div {
+  display: flex;
+  gap: 6px;
+}
+.ins-period button,
+.ins-day-head button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.07);
+}
+.ins-page .ins-period button:disabled {
+  opacity: 0.35;
+}
+.ins-week {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin: 0 -4px;
+}
+/* The line the pillars stand on. */
+.ins-week::before {
+  content: "";
+  position: absolute;
+  top: calc(12px + var(--ins-mark) * 0.95);
+  left: 4px;
+  right: 4px;
+  height: 2px;
+  border-radius: 1px;
+  background: rgba(167, 173, 207, 0.28);
+}
+.ins-week,
+.ins-year {
+  --ins-mark: 46px;
+}
+.ins-week-day {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  padding: 12px 0 8px;
+  border-radius: 14px;
+}
+.ins-week-day:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.05);
+}
+.ins-week-day[aria-pressed="true"] {
+  background: rgba(255, 255, 255, 0.09);
+  box-shadow: inset 0 0 0 1.5px var(--cream);
+}
+.ins-week-day .saff-mark {
+  width: var(--ins-mark);
+  height: var(--ins-mark);
+}
+.ins-week-name {
+  margin-top: 7px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.ins-week-date {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.ins-week-day.today .ins-week-name {
+  color: var(--mint);
+}
+.ins-week-day:disabled .ins-week-name {
+  color: var(--muted);
+}
+.ins-follow {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.ins-caption {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-height: 64px;
+}
+.ins-picture .saff-mark-key .saff-mark {
+  width: 28px;
+}
+.ins-year {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px 4px;
+  margin: 0 -6px;
+}
+.ins-year.few {
+  --ins-mark: 62px;
+}
+.ins-month {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  min-width: 0;
+  padding: 10px 0 8px;
+  border-radius: 14px;
+}
+.ins-month:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+.ins-month-mark {
+  width: calc(var(--ins-mark) + 6px);
+  height: calc(var(--ins-mark) + 6px);
+}
+.ins-month-mark .track {
+  fill: rgba(167, 173, 207, 0.3);
+}
+.ins-month-mark .track.before {
+  fill: rgba(167, 173, 207, 0.12);
+}
+.ins-month-mark .fill {
+  fill: #f5b942;
+}
+.ins-month-mark g {
+  transition: opacity 0.25s ease;
+}
+.ins-month-mark .faded {
+  opacity: 0.2;
+}
+.ins-month-name {
+  margin-top: 6px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.ins-month-count {
+  min-height: 18px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* The shared calendar, with marks as large as the days here allow. */
+.ins-picture .month-calendar-weekday {
+  font-size: 12px;
+}
+.ins-picture .month-calendar-day .saff-mark {
+  width: 32px;
+  height: 32px;
+}
+
+/* Beside it (below it on phones): the five prayers of the period, or of a day. */
+.ins-side {
+  display: grid;
+  align-content: start;
+  gap: 28px;
+  min-width: 0;
+}
+.ins-panel {
+  scroll-margin: 16px 0 100px;
+}
+/* A day opens from under the picture. */
+.ins-day {
+  animation: ins-open 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes ins-open {
+  from {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+}
+.ins-hint {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.ins-pillars {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 2px;
+  margin: 14px -6px 12px;
+}
+.ins-pillar {
+  display: grid;
+  justify-items: center;
+  min-width: 0;
+  padding: 10px 0 8px;
+  border-radius: 14px;
+}
+.ins-pillar:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+.ins-pillar[aria-pressed="true"] {
+  background: rgba(255, 255, 255, 0.09);
+  box-shadow: inset 0 0 0 1.5px var(--cream);
+}
+.ins-pillar-track {
+  position: relative;
+  width: 22px;
+  height: 84px;
+  border-radius: 11px 11px 3px 3px;
+  background: rgba(167, 173, 207, 0.17);
+  overflow: hidden;
+}
+.ins-pillar-fill {
+  position: absolute;
+  inset: auto 0 0;
+  background: #f5b942;
+  /* On opening, and with every new period, the five rise together. */
+  transition: height 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition-delay: calc(var(--i) * 40ms);
+}
+.ins-pillar-fill.whole {
+  background: #ffd36b;
+}
+@starting-style {
+  .ins-pillar-fill {
+    height: 0 !important;
+  }
+}
+.ins-pillar-name {
+  margin-top: 8px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.ins-pillar-count {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.ins-pillar-count strong {
+  color: var(--cream);
+}
+.ins-day-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.ins-panel .day-prayers + .ins-hint {
+  margin-top: 12px;
+}
+.ins-ahead {
+  display: grid;
+  gap: 14px;
+  margin: 14px 0 0;
+}
+.ins-ahead dt {
+  font-size: 15px;
+  font-weight: 700;
+}
+.ins-ahead dd {
+  margin: 2px 0 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+/* One thing to do: the only card on the page. */
+.ins-next {
+  display: flex;
+  gap: 14px;
+  padding: 18px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.07);
+}
+.ins-next h2 {
+  font-size: 18px;
+}
+.ins-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  margin-top: 14px;
+  padding: 0 20px;
+  border-radius: 15px;
+  background: var(--gold);
+  color: #1a1400;
+  font-size: 15px;
+  font-weight: 800;
+}
+.ins-button:hover {
+  background: #ffd36b;
+}
+
+.ins-now {
+  display: grid;
+  gap: 28px;
+}
+.ins-streak {
+  display: flex;
+  gap: 18px;
+}
+.ins-streak .saff-mark {
+  width: 58px;
+  height: 58px;
+}
+.ins-pattern {
+  padding-top: 28px;
+  border-top: 1px solid var(--line);
+}
+@media (max-width: 359px) {
+  .ins-switch button {
+    padding: 0 10px;
+    font-size: 13px;
+  }
+  .ins-opening h2 {
+    font-size: 24px;
+  }
+  .ins-week {
+    --ins-mark: 36px;
+    margin: 0 -12px;
+  }
+  .ins-year:not(.few) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .ins-year.few {
+    --ins-mark: 52px;
+  }
+  .ins-pillar-count strong {
+    display: block;
+    text-align: center;
+  }
+  .ins-picture .month-calendar-day .saff-mark {
+    width: 28px;
+    height: 28px;
+  }
+}
+@media (min-width: 560px) {
+  .ins-week,
+  .ins-year {
+    --ins-mark: 60px;
+  }
+  .ins-year.few {
+    --ins-mark: 88px;
+  }
+}
+@media (min-width: 1024px) {
+  .ins-header h1 {
+    font-size: 30px;
+  }
+  .ins-opening h2 {
+    font-size: 38px;
+    line-height: 1.12;
+  }
+  .ins-opening p {
+    margin-top: 12px;
+    font-size: 17px;
+  }
+  .ins-body {
+    grid-template-columns: minmax(0, 1.45fr) minmax(320px, 1fr);
+    grid-template-rows: auto 1fr;
+    gap: 40px 56px;
+    margin-top: 40px;
+  }
+  .ins-side {
+    grid-column: 2;
+    grid-row: 1 / 3;
+  }
+  .ins-week,
+  .ins-year {
+    --ins-mark: 72px;
+  }
+  .ins-year.few {
+    --ins-mark: 100px;
+  }
+  .ins-picture .month-calendar-day {
+    padding: 8px 0;
+  }
+  .ins-picture .month-calendar-day .saff-mark {
+    width: 40px;
+    height: 40px;
+  }
+}
