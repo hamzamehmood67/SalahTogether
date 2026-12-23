@@ -70,12 +70,14 @@ export default function Privacy() {
       <p>
         To count visits and see which pages are used, Saff uses Vercel Web
         Analytics, which sets no cookies. For each page view it records the
-        page’s path, the site that sent you there, your country, and your
-        browser, operating system and type of device. Anything after the path is
-        removed before it is sent, so invite codes and sign-in links are never
-        recorded; an invite link counts as /join/[code]. Vercel Web Analytics
-        does not store your IP address, cannot identify you, and never sees your
-        prayer records or anything else in your account.
+        time, the page’s path, the site that sent you there, your approximate
+        location (country, region and city), and your browser, operating system
+        and type of device. Anything after the path is removed before it is
+        sent, so invite codes and sign-in links are never recorded; an invite
+        link counts as /join/[code]. To count visitors, Vercel turns the request
+        into an anonymous code that it discards after 24 hours. These records
+        are not tied to you or your IP address, and never include your prayer
+        records or anything else in your account.
       </p>
       <p>
         Your prayer records show that you practise Islam, which data protection
