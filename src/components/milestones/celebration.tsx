@@ -20,7 +20,8 @@ const EASE = [0.2, 0.9, 0.3, 1] as const;
 // from data that arrived. With nothing recorded before, a recent tap decides.
 function markedHere(before: RecordItem[], after: RecordItem[], tapped: number) {
   if (after.length <= before.length) return false;
-  if (!before.length) return performance.now() - tapped < 1000;
+  if (!before.length)
+    return after.length === 1 && performance.now() - tapped < 1000;
   return after[0] === before[0] || after[0] === before[1];
 }
 function list(names: string[]) {
@@ -58,7 +59,12 @@ export function MilestoneCelebration({
   const known = useRef(records),
     marked = useRef(false),
     latest = useRef<Milestone[]>([]),
-    tap = useRef({ at: -Infinity, x: 0, y: 0 }),
+    tap = useRef<{
+      at: number;
+      x: number;
+      y: number;
+      on?: HTMLElement | null;
+    }>({ at: -Infinity, x: 0, y: 0 }),
     card = useRef<HTMLElement>(null),
     came = useRef<HTMLElement | null>(null);
 
@@ -71,6 +77,7 @@ export function MilestoneCelebration({
         at: performance.now(),
         x: box ? box.left + box.width / 2 : 0,
         y: box ? box.top + box.height / 2 : 0,
+        on: (e.target as Element | null)?.closest?.<HTMLElement>("button"),
       };
     };
     // Click comes with both a tap and a key press on a button.
@@ -138,9 +145,10 @@ export function MilestoneCelebration({
   }, [turn, busy]);
 
   function dismiss() {
-    // Give focus back only if the person had moved it here.
+    // Give focus back only if the person had moved it here: to where it was, or
+    // to the prayer they marked (its row lets go of focus while it saves).
     if (card.current?.contains(document.activeElement))
-      came.current?.focus({ preventScroll: true });
+      (came.current ?? tap.current.on)?.focus({ preventScroll: true });
     came.current = null;
     setShown([]);
   }

@@ -720,7 +720,8 @@ export function milestones(
 export function weight(m: Milestone) {
   switch (m.path) {
     case "start":
-      return 1 + m.step;
+      // Nothing goes before the very first prayer.
+      return m.step ? 1 + m.step : Infinity;
     case "total":
     case "each":
       return m.need / PRAYERS.length;
