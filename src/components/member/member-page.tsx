@@ -55,7 +55,8 @@ export default function MemberPage({
       milestones(
         member.records,
         today,
-        // The circles you can both see; others they are in stay private.
+        // Only circles you both belong to. `own` stays off even for yourself:
+        // this page shows what the circle sees, not what is just for you.
         circles.filter((c) => c.members.some((m) => m.id === member.id)),
       ),
     [member.records, member.id, today, circles],
@@ -75,6 +76,8 @@ export default function MemberPage({
     setDay(next);
     setJump((n) => n + 1);
   }
+  // `wide`: with its words beside the icon, as this page is about one person.
+  const cheer = { member, cheers, notify, wide: true };
   const story = storyLines(who, index, today, yours);
   const others = who.you ? viewers(circles, userId) : [];
   // Someone from another of your circles has no place in this one.
@@ -168,7 +171,7 @@ export default function MemberPage({
                     : `Send a gentle reminder for ${NAMES[currentIndex]}`}
                 </button>
               )}
-              <CheerButton member={member} cheers={cheers} notify={notify} />
+              <CheerButton {...cheer} />
             </div>
           )}
         </section>
