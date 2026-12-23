@@ -29,8 +29,10 @@ function MonthMark({
             className={focus !== undefined && focus !== i ? "faded" : ""}
           >
             <path className={total ? "track" : "track before"} d={shape} />
+            {/* Wider than the pillar: only its top edge should show, or the
+                sides are softened twice and look uneven. */}
             <clipPath id={id + i}>
-              <rect x={x} y={GROUND - height} width="5.2" height={height} />
+              <rect x={x - 1} y={GROUND - height} width="7.2" height={height} />
             </clipPath>
             <path className="fill" d={shape} clipPath={`url(#${id + i})`} />
           </g>
