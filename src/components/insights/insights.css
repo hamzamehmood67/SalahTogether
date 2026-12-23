@@ -242,9 +242,6 @@
 }
 
 /* The shared calendar, with marks as large as the days here allow. */
-.ins-picture .month-calendar-weekday {
-  font-size: 12px;
-}
 .ins-picture .month-calendar-day .saff-mark {
   width: 32px;
   height: 32px;
