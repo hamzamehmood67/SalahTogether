@@ -1,5 +1,10 @@
 "use client";
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useSyncExternalStore,
+} from "react";
 
 // How to undo each step a page added itself, the newest last.
 const steps: { current: () => void }[] = [];
@@ -40,19 +45,23 @@ export function useBack(ownDepth: number, stepBack: () => void) {
   // Traversal is asynchronous: wait for it before touching history again. A ref,
   // so that React's development remount does not start the same one twice.
   const traversing = useRef(false);
+  // Next.js reloads the page when back lands on an entry without its own state,
+  // and Supabase leaves an empty one behind when it clears a sign-in link's
+  // hash. So carry the last state seen into every new entry. Read first in a
+  // layout effect: Next.js has just written it, and nothing can run in between.
+  const shell = useRef<object | null>(null);
+  useLayoutEffect(() => {
+    shell.current = window.history.state ?? shell.current;
+  }, []);
   useEffect(() => {
     const entry = () => Number(window.history.state?.saffDepth) || 0;
-    // Next.js reloads the page when back lands on an entry without its own
-    // state, and Supabase leaves an empty one behind when it clears a sign-in
-    // link's hash. So carry the last state seen into every new entry.
-    let shell = window.history.state,
-      timer: ReturnType<typeof setTimeout> | undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const settle = () => {
       if (traversing.current) return;
       const { depth } = latest.current;
-      shell = window.history.state ?? shell;
+      shell.current = window.history.state ?? shell.current;
       for (let at = entry() + 1; at <= depth; at++)
-        window.history.pushState({ ...shell, saffDepth: at }, "");
+        window.history.pushState({ ...shell.current, saffDepth: at }, "");
       if (entry() > depth) {
         traversing.current = true;
         window.history.go(depth - entry());

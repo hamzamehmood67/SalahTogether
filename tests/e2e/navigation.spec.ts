@@ -169,6 +169,27 @@ test("back works after an emailed sign-in link", async ({ page }) => {
   await backToTheList(page);
 });
 
+test("back works when a link's hash is cleared as the page starts", async ({
+  page,
+}) => {
+  await mockSupabase(page);
+  // Supabase clears a sign-in link's hash whenever it is done with it. The worst
+  // moment is right after Next.js has written its state: before any effect.
+  await page.addInitScript(() => {
+    const write = history.replaceState;
+    history.replaceState = function (...entry) {
+      write.apply(this, entry);
+      if (location.hash) queueMicrotask(() => (location.hash = ""));
+    };
+  });
+  await page.goto("/#sign-in-link");
+  await expect(current(page)).toHaveText("Today");
+  await expect.poll(() => new URL(page.url()).hash).toBe("");
+  await mark(page);
+  await nav(page).getByRole("button", { name: "Circles" }).click();
+  await backToTheList(page);
+});
+
 test("a reload deep in the app stays on Saff, whatever came before it", async ({
   page,
 }) => {
