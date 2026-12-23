@@ -463,6 +463,9 @@ export default function Saff() {
     lateCount = useRef(0),
     savingNow = useRef(new Set<string>());
   useEffect(() => {
+    // Another account starts from Today, not from where the last one was.
+    setTab("today");
+    setCircleView("list");
     setSheet(null);
     setNudged({});
     setCircleId("");
