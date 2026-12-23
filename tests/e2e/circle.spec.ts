@@ -312,6 +312,24 @@ test("the last seven days open on a day with something to tell", async ({
   await expect(day).toContainText("No prayers were recorded that day.");
   await expect(day.getByRole("listitem")).toHaveCount(0);
 });
+test("on a circle's first day the last seven days open on today", async ({
+  page,
+}) => {
+  state = await mockSupabase(page);
+  const first = (r: { date: string }) => r.date === "2026-09-29";
+  state.records = state.records.filter(first);
+  for (const m of state.circles[0].members) m.records = m.records.filter(first);
+  await openCircle(page);
+  await expect(
+    page
+      .getByRole("group", { name: "Last seven days" })
+      .getByRole("button", { name: /^Tuesday 29 September/ }),
+  ).toHaveAttribute("aria-pressed", "true");
+  const day = page.locator(".cir-day");
+  await expect(day.getByRole("heading")).toContainText("Today");
+  await expect(day).not.toContainText("Before anyone started recording");
+  await expect(day.getByRole("listitem")).toHaveCount(5);
+});
 test("the goal is honest about what a month can hold, and only the admin changes it", async ({
   page,
 }) => {

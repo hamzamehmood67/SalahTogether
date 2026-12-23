@@ -26,11 +26,13 @@ export function WeekTogether({
     [people, today, begun],
   );
   // The latest whole day with something to tell, so the picture explains itself.
+  // On a circle's first day that is today: nobody had started before it.
   const [picked, setPicked] = useState("");
   const whole = days.slice(0, begun ? 6 : 7);
   const chosen =
     days.find((d) => d.day === picked) ??
     whole.findLast((d) => d.recorded) ??
+    days.findLast((d) => d.recorded) ??
     whole[whole.length - 1];
   const total = days.reduce((n, d) => n + d.recorded, 0);
   return (
