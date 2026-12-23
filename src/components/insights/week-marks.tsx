@@ -19,7 +19,7 @@ export function WeekMarks({
   focus?: number;
   onSelect: (day: string) => void;
 }) {
-  const { index, today, begun, since } = history;
+  const { index, today, begun, since, sincePrayer } = history;
   return (
     <div
       className="ins-week"
@@ -54,6 +54,7 @@ export function WeekMarks({
               states={pillarStates(
                 (p) => prayedOn(index, day, p),
                 !since || day < since ? 0 : dueOn(day, today, begun),
+                day === since ? sincePrayer : 0,
               )}
             />
             <span className="ins-week-name">

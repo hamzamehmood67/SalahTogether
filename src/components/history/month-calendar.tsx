@@ -1,6 +1,7 @@
 "use client";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
+import { PRAYERS } from "@/lib/domain";
 import {
   dayCount,
   dueOn,
@@ -90,6 +91,7 @@ export function MonthCalendar({
                 }
                 disabled={day > today}
                 aria-pressed={day === selected}
+                aria-current={day === today ? "date" : undefined}
                 aria-label={
                   formatDay(day, {
                     weekday: "long",
@@ -107,6 +109,9 @@ export function MonthCalendar({
                   states={pillarStates(
                     (p) => prayedOn(index, day, p),
                     since && day < since ? 0 : dueOn(day, today, openToday),
+                    day === since
+                      ? PRAYERS.findIndex((p) => prayedOn(index, day, p))
+                      : 0,
                   )}
                 />
               </button>
