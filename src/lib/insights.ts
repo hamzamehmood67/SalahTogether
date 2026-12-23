@@ -64,11 +64,13 @@ export function readHistory(
 // Whether one prayer of one day belongs in a total. A recorded prayer always
 // does. An unrecorded one only from the first recorded prayer on, and only once
 // its time is over: the prayer whose time it is now is still ahead of someone.
+// Isha's lasts until Fajr, so after midnight yesterday's is still that prayer.
 export function counts(h: Reading, day: string, i: number) {
   if (prayedOn(h.index, day, PRAYERS[i])) return true;
   if (!h.since || day < h.since || day > h.today) return false;
   if (day === h.since && i < h.sincePrayer) return false;
-  return day < h.today || i < h.begun - 1;
+  if (day === h.today) return i < h.begun - 1;
+  return h.begun > 0 || i < 4 || day < shiftDate(h.today, -1);
 }
 
 export interface Tally {
@@ -260,7 +262,6 @@ export function comparison(
   let prayed = 0,
     total = 0;
   for (const [n, day] of period.days.entries()) {
-    if (day > h.today) break;
     for (const [i, p] of PRAYERS.entries()) {
       if (!counts(h, day, i)) continue;
       if (!before.days[n]) return null;
@@ -272,12 +273,15 @@ export function comparison(
 }
 function comparisonText(h: Reading, period: Period, t: Tally) {
   const c = comparison(h, period, t);
-  if (!c || (!c.prayed && !t.prayed)) return undefined;
+  if (!c) return undefined;
   const week = period.kind === "week",
     month = monthName(c.period.start.slice(0, 7), h.today);
   // Months differ in length, so finished ones are shown rather than subtracted.
+  // A week differs only in the hours after it ends, while its last Isha runs.
   if (c.total !== t.total)
-    return `In ${month} it was ${count(c.prayed)}${mostlyEmpty(c) ? "" : " of " + count(c.total)}.`;
+    return week
+      ? undefined
+      : `In ${month} it was ${count(c.prayed)}${mostlyEmpty(c) ? "" : " of " + count(c.total)}.`;
   const than = period.current
     ? "at this point " + (week ? "last week" : "in " + month)
     : week

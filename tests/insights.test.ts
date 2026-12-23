@@ -83,6 +83,30 @@ describe("what counts", () => {
     const h = read(full(ago(1)), 0);
     expect(tally(h, [today, shiftDate(today, 1)]).total).toBe(0);
   });
+  it("lets yesterday's Isha run until Fajr", () => {
+    // Everything but last night's Isha, read before and after midnight.
+    const records = past(30, (n) => (n === 1 ? PRAYERS.slice(0, 4) : all())),
+      night = read(records, 0),
+      week = periodOf("week", today);
+    expect(counts(night, ago(1), 4)).toBe(false);
+    expect(counts(night, ago(1), 3)).toBe(true);
+    expect(summary(night, week).headline).toBe(
+      "You have prayed all 4 prayers so far this week.",
+    );
+    expect(
+      nextStep(
+        night,
+        { reminders: true, reminderPrayers: [...PRAYERS], offset: 0 },
+        true,
+      ),
+    ).toBeNull();
+    // Once Fajr begins, Isha's time is over.
+    const morning = read(records, 1);
+    expect(counts(morning, ago(1), 4)).toBe(true);
+    expect(summary(morning, week).headline).toBe(
+      "You have prayed 4 of 5 prayers so far this week.",
+    );
+  });
   it("has an empty tally for an empty history", () => {
     const t = tally(read([]), recentDays(today));
     expect(t).toMatchObject({ prayed: 0, total: 0, days: 0, active: 0 });
@@ -248,6 +272,38 @@ describe("the opening sentence", () => {
       prayed: 97,
       total: 97,
     });
+  });
+  it("keeps weeks in week words while the last Isha still runs", () => {
+    // Monday after midnight: last week has one prayer fewer that counts.
+    const monday = "2026-09-28",
+      h = readHistory(
+        Array.from({ length: 40 }, (_, n) =>
+          PRAYERS.slice(0, n ? 5 : 4).map((prayer) => ({
+            date: shiftDate(monday, -n - 1),
+            prayer,
+          })),
+        ).flat(),
+        monday,
+        0,
+      );
+    expect(summary(h, periodOf("week", monday, "2026-09-27"))).toEqual({
+      headline: "You prayed all 34 prayers last week.",
+      detail: "6 full days, each with all five prayers.",
+    });
+  });
+  it("compares fairly after travelling back a day", () => {
+    // Recorded on the 30th further east; today is the 29th again.
+    const records = [
+        ...past(40, all),
+        ...some(today, "fajr", "dhuhr"),
+        ...some(shiftDate(today, 1), "fajr"),
+      ],
+      h = read(records),
+      week = periodOf("week", today);
+    expect(comparison(h, week)).toMatchObject({ prayed: 8, total: 8 });
+    expect(summary(h, week).detail).toBe(
+      "The same number as at this point last week.",
+    );
   });
   it("leaves the total out when most of it is empty", () => {
     const records = past(60, (n) => (n % 2 ? ["maghrib"] : []));
