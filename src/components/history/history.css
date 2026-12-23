@@ -1,0 +1,177 @@
+/* A day as five pillars (saff-mark.tsx), the month calendar and a day's five
+   prayers: shared by Insights, the circle and a member's journey. */
+.saff-mark {
+  display: block;
+  flex: none;
+}
+.saff-mark .pillar {
+  transition: fill 0.25s ease;
+}
+.saff-mark .pillar.on {
+  fill: #f5b942;
+}
+.saff-mark.full .pillar.on {
+  fill: #ffd36b;
+}
+.saff-mark .pillar.open {
+  fill: rgba(167, 173, 207, 0.34);
+}
+.saff-mark .pillar.later {
+  fill: rgba(167, 173, 207, 0.13);
+}
+.saff-mark-key {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.month-calendar {
+  display: grid;
+  gap: 8px;
+}
+.month-calendar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.month-calendar-head strong {
+  font-family: Bricolage, Manrope, sans-serif;
+  font-size: 17px;
+}
+.month-calendar-head button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.06);
+}
+.month-calendar-head button:disabled {
+  opacity: 0.35;
+}
+.month-calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.month-calendar-weekday {
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.month-calendar-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: 52px;
+  padding: 5px 0;
+  border: 1.5px solid transparent;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.month-calendar-day:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.06);
+}
+.month-calendar-day.today {
+  color: var(--mint);
+}
+.month-calendar-day[aria-pressed="true"] {
+  border-color: var(--cream);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--cream);
+}
+.month-calendar-day:disabled {
+  opacity: 0.45;
+}
+.day-prayers {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.day-prayer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 54px;
+  padding: 8px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.04);
+  text-align: left;
+}
+.day-prayer .art {
+  flex: none;
+}
+.day-prayer:not(.done) .art {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+.day-prayer-name {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  font-size: 15px;
+}
+.day-prayer-name .arabic {
+  color: var(--muted);
+}
+.day-prayer-status {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.day-prayer.done .day-prayer-status {
+  color: var(--gold);
+}
+.day-prayer-check {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 2px solid rgba(167, 173, 207, 0.55);
+  border-radius: 50%;
+  color: #1a1400;
+}
+.day-prayer.done .day-prayer-check {
+  border-color: var(--gold);
+  background: var(--gold);
+}
+.day-prayer.later .day-prayer-check {
+  border-style: dashed;
+}
+.day-prayer:disabled {
+  opacity: 0.6;
+}
+.member-avatar {
+  display: inline-block;
+  flex: none;
+  border-radius: 50%;
+}
+@media (max-width: 359px) {
+  .month-calendar-grid {
+    gap: 2px;
+  }
+  .day-prayer {
+    gap: 9px;
+    padding: 8px 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .saff-mark .pillar {
+    transition: none;
+  }
+}
