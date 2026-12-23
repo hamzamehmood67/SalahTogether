@@ -355,6 +355,33 @@ describe("two people", () => {
       "This month you both prayed all five on 5 days, the latest yesterday.",
     ]);
   });
+  it("keeps a shared streak while one of you is still on yesterday", () => {
+    // Past midnight here; there it is still the 28th, with only Fajr so far.
+    const theirs = read(
+      full("2026-09-24", "2026-09-27"),
+      only("2026-09-28", "fajr"),
+    );
+    expect(
+      together(
+        "Ammi",
+        read(full("2026-09-20", "2026-09-28")),
+        theirs,
+        "2026-09-29",
+        "2026-09-28",
+      )[0],
+    ).toBe(
+      "You are on a shared streak of 4 full days. It started on 24 September.",
+    );
+    // Once their day is over without the rest, it has ended.
+    expect(
+      together(
+        "Ammi",
+        read(full("2026-09-20", "2026-09-28")),
+        theirs,
+        "2026-09-29",
+      ).join(),
+    ).not.toContain("shared streak");
+  });
   it("falls back to last month, then to one prayer, then to what will show", () => {
     expect(together("Ammi", mine, read(full("2026-08-30")), today)).toEqual([
       "Last month you both prayed all five on 1 day.",
