@@ -252,7 +252,11 @@ test("everyone is listed with their day, you first, and opens their history", as
   await expect(everyone.nth(3)).toContainText("Already Wednesday there.");
   await expect(everyone.nth(4)).toContainText("No prayers recorded yet");
   const back = page.getByRole("button", { name: "Back to The Rahman Family" });
-  await everyone.nth(2).locator(".cir-person").click();
+  await page
+    .getByRole("button", {
+      name: "View Abdur-Rahman Siddiqui progress. Prayed Fajr and Dhuhr",
+    })
+    .click();
   await expect(
     page.getByRole("heading", { name: /Abdur-Rahman Siddiqui/ }).first(),
   ).toBeVisible();

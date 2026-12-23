@@ -42,11 +42,22 @@ export function PeopleList({
           const { member, you } = person,
             day = dayOf(person, clock),
             run = streakWorthSaying(person);
+          // Someone elsewhere can be on another date than you.
+          const words =
+              (person.today === clock.today
+                ? ""
+                : (person.today < clock.today ? "Still " : "Already ") +
+                  formatDay(day, { weekday: "long" }) +
+                  " there. ") + dayWords(person, day),
+            streak = run > 0 ? run + " full days in a row" : "";
           return (
             <li key={member.id}>
               <button
                 type="button"
                 className="cir-person"
+                aria-label={[`View ${member.name} progress`, words, streak]
+                  .filter(Boolean)
+                  .join(". ")}
                 onClick={() => openMember(member.id)}
               >
                 <Face person={person} />
@@ -55,17 +66,8 @@ export function PeopleList({
                     {member.name}
                     {you && <em> (you)</em>}
                   </strong>
-                  <span>
-                    {/* Someone elsewhere can be on another date than you. */}
-                    {person.today !== clock.today &&
-                      (person.today < clock.today ? "Still " : "Already ") +
-                        formatDay(day, { weekday: "long" }) +
-                        " there. "}
-                    {dayWords(person, day)}
-                  </span>
-                  {run > 0 && (
-                    <span className="cir-run">{run} full days in a row</span>
-                  )}
+                  <span>{words}</span>
+                  {streak && <span className="cir-run">{streak}</span>}
                 </span>
                 <SaffMark
                   size={36}
