@@ -53,6 +53,12 @@ export default function Privacy() {
           monthly goals and invite codes.
         </li>
         <li>
+          <strong>Kind words</strong> you send to people in your circles: which
+          of the three you chose, who it is for and the day. Only you and that
+          person can see it, for seven days and while you still share a circle,
+          and we delete it after 30 days.
+        </li>
+        <li>
           <strong>Notification settings</strong>, and for each device where you
           turn notifications on, the push address your browser provides. We also
           keep your upcoming prayer times and a record of reminders and gentle
@@ -61,11 +67,11 @@ export default function Privacy() {
       </ul>
       <p>
         Your browser keeps your sign-in session, any invite you opened before
-        signing in, and whether we have already offered you notifications or
-        asked you to choose a character, in local storage. Saff has no
-        advertising or tracking cookies, and we do not sell your data. Our
-        hosting and database providers may keep standard technical logs, such as
-        IP addresses, for security and operations.
+        signing in, whether we have already offered you notifications or asked
+        you to choose a character, and which kind words you have seen, in local
+        storage. Saff has no advertising or tracking cookies, and we do not sell
+        your data. Our hosting and database providers may keep standard
+        technical logs, such as IP addresses, for security and operations.
       </p>
       <p>
         To count visits and see which pages are used, Saff uses Vercel Web
@@ -183,10 +189,10 @@ export default function Privacy() {
       <p>
         We keep your data while your account exists. Deleting your account
         removes your profile, email address, prayer records, circle memberships,
-        notification settings and device registrations. Circles you own pass to
-        their longest-standing member, and circles with no other members are
-        deleted. Copies in our database provider’s backups expire on that
-        provider’s schedule.
+        kind words you sent or received, notification settings and device
+        registrations. Circles you own pass to their longest-standing member,
+        and circles with no other members are deleted. Copies in our database
+        provider’s backups expire on that provider’s schedule.
       </p>
       <h2>Changes</h2>
       <p>
