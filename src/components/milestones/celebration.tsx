@@ -103,6 +103,8 @@ export function MilestoneCelebration({
         ...reached,
       ];
       if (still.length || waiting.current.length) {
+        // The medal art, ready by the time it is shown.
+        new Image().src = "/saff-symbols.svg";
         waiting.current = still;
         setTurn((n) => n + 1);
       }

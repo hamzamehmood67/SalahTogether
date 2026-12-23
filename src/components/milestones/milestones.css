@@ -464,7 +464,7 @@
 }
 .mil-sheet-medal.earned {
   background: radial-gradient(
-    closest-side,
+    circle closest-side,
     rgba(245, 185, 66, 0.34),
     rgba(245, 185, 66, 0)
   );
@@ -502,6 +502,7 @@
   font-size: 17px;
   font-weight: 700;
   line-height: 1.4;
+  text-wrap: pretty;
 }
 .mil-sheet-path {
   padding-top: 14px;

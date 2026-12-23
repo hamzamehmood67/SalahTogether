@@ -64,7 +64,7 @@ export function MilestoneSheet({
                 <p className="mil-sheet-when">
                   Reached on <strong>{longDay(m.earnedOn!)}</strong>.
                   {(m.times ?? 0) > 1 &&
-                    ` You have come this far ${plural(m.times!, "time")}.`}
+                    ` You have come this far ${m.times === 2 ? "twice" : plural(m.times!, "time")}.`}
                 </p>
                 {canShare(m) && (
                   <button
@@ -103,7 +103,6 @@ export function MilestoneSheet({
                   <button
                     className="secondary full"
                     onClick={() => aim(aimed ? undefined : m.id)}
-                    aria-pressed={aimed}
                   >
                     {aimed
                       ? "Let Saff choose my next step"
