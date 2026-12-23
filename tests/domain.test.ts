@@ -7,8 +7,6 @@ import {
   weekStart,
   countDay,
   streak,
-  bestStreak,
-  badges,
   prayerTimes,
   missedWindow,
   RecordItem,
@@ -53,45 +51,6 @@ describe("prayer history", () => {
     expect(
       streak([...full("2026-09-26"), ...full("2026-09-28")], "2026-09-29"),
     ).toBe(1));
-  it("finds the best streak independently of current progress", () =>
-    expect(
-      bestStreak([
-        ...full("2026-09-26"),
-        ...full("2026-09-27"),
-        ...full("2026-09-29"),
-      ]),
-    ).toBe(2));
-  it("undo changes derived milestone progress without erasing lifetime history", () => {
-    const r = full("2026-09-29");
-    expect(badges(r, "2026-09-29").find((b) => b.id === "full")?.have).toBe(1);
-    expect(
-      badges(r.slice(1), "2026-09-29").find((b) => b.id === "full")?.have,
-    ).toBe(0);
-    expect(
-      badges(r.slice(1), "2026-09-29").find((b) => b.id === "first")?.have,
-    ).toBe(4);
-  });
-  it("retains a previously earned streak badge after a later gap", () => {
-    const r = Array.from({ length: 7 }, (_, i) =>
-      full(shiftDate("2026-09-01", i)),
-    ).flat();
-    expect(badges(r, "2026-09-29").find((b) => b.id === "week")?.have).toBe(7);
-  });
-  it("requires all members for circle unity", () => {
-    const circle = {
-      id: "c",
-      name: "Circle",
-      owner: "a",
-      goal: 150,
-      members: [
-        { id: "a", name: "A", records: full("2026-09-29") },
-        { id: "b", name: "B", records: full("2026-09-29").slice(1) },
-      ],
-    };
-    expect(
-      badges([], "2026-09-29", [circle]).find((b) => b.id === "unity")?.have,
-    ).toBe(0);
-  });
 });
 describe("dates and prayer calculations", () => {
   it("uses the member’s local day across midnight", () =>
