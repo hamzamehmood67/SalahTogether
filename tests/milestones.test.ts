@@ -6,6 +6,7 @@ import {
   type Prayer,
   type RecordItem,
 } from "../src/lib/domain";
+import { meet } from "../src/components/milestones/memory";
 import { daysBetween } from "../src/lib/history";
 import {
   journey,
@@ -591,6 +592,52 @@ describe("weight", () => {
     expect(w("week")).toBeGreaterThan(w("fifty") - 4);
     expect(w("month")).toBeGreaterThan(w("total100"));
     expect(w("full")).toBeGreaterThan(w("total5"));
+    expect(w("first")).toBeGreaterThan(w("year"));
+  });
+});
+
+describe("what this device has met", () => {
+  const next = shiftDate(today, 1);
+  it("takes everything an account already has as met, tap or not", () => {
+    for (const tapped of [true, false]) {
+      const { memory, reached } = meet(null, ["first", "full"], today, tapped);
+      expect(reached).toEqual([]);
+      expect(memory).toEqual({
+        seen: { first: today, full: today },
+        fresh: [],
+      });
+    }
+  });
+  it("gives a moment to a tap only, and marks the rest as new", () => {
+    const empty = meet(null, [], today, false).memory;
+    const tap = meet(empty, ["first"], today, true);
+    expect(tap.reached).toEqual(["first"]);
+    const arrived = meet(tap.memory, ["first", "full"], today, false);
+    expect(arrived.reached).toEqual([]);
+    expect(arrived.memory.fresh).toEqual(["first", "full"]);
+    // A later tap does not bring up what arrived before it.
+    expect(
+      meet(arrived.memory, ["first", "full"], today, true).reached,
+    ).toEqual([]);
+  });
+  it("does not repeat one taken back and reached again on the same day", () => {
+    let memory = meet(null, [], today, false).memory;
+    memory = meet(memory, ["first"], today, true).memory;
+    const back = meet(memory, [], today, true);
+    expect(back.memory.fresh).toEqual([]);
+    expect(meet(back.memory, ["first"], today, true).reached).toEqual([]);
+  });
+  it("meets it again on a later day, when it is reached for real", () => {
+    let memory = meet(null, [], today, false).memory;
+    memory = meet(memory, ["week"], today, true).memory;
+    memory = meet(memory, [], today, true).memory;
+    memory = meet(memory, [], next, false).memory;
+    expect(memory.seen).toEqual({});
+    expect(meet(memory, ["week"], next, true).reached).toEqual(["week"]);
+  });
+  it("keeps the chosen step", () => {
+    const memory = { seen: {}, fresh: [], aim: "month" };
+    expect(meet(memory, ["first"], today, true).memory.aim).toBe("month");
   });
 });
 
