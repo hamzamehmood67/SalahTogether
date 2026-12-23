@@ -44,7 +44,8 @@ Production runs on Vercel at `https://saff.aixeltech.com`, operated by Aixel Tec
 2. **Domain**: add `saff.aixeltech.com` under Project → Settings → Domains and create the DNS record Vercel shows (a `CNAME` for `saff`). Keep any old domain on the project as a permanent redirect to the new one, so existing invite links keep working.
 3. **Supabase**: in Authentication → URL Configuration, set Site URL to `https://saff.aixeltech.com` and add it to Redirect URLs, then paste both templates from `supabase/templates` again (step 4 above).
 4. **Reminders** need a scheduler that calls the worker every minute: use Supabase Cron (see [Push and background reminders](#push-and-background-reminders)). Do not add a Vercel cron: Vercel's Hobby plan does not allow per-minute crons, and Supabase Cron works on every plan. The route declares `maxDuration = 60` and stops starting new work after 45 s.
-5. **Smoke test** with two accounts: sign in by code, finish setup, record a prayer, share an invite link, join from the second account, enable notifications, and send a nudge.
+5. **Web Analytics**: turn it on under Project → Analytics. The app already renders `<Analytics />` (`src/components/analytics.tsx`), which sends page views without query strings, hashes or invite codes (`src/lib/analytics.ts`); `/privacy` describes what is collected.
+6. **Smoke test** with two accounts: sign in by code, finish setup, record a prayer, share an invite link, join from the second account, enable notifications, and send a nudge.
 
 Sign-in sessions and push subscriptions belong to an origin, so after a domain change people sign in again and turn notifications back on once. The build serves `/robots.txt`, `/sitemap.xml`, `/manifest.webmanifest` and a generated `/opengraph-image` from `NEXT_PUBLIC_SITE_URL`. For store listings, use `/privacy`, `/terms` and `/delete-account` on that domain.
 
@@ -70,6 +71,8 @@ This is the alternative to Vercel. Requirements: Node.js 20.9 or newer, a domain
 4. **Trigger reminders every minute**: copy `deploy/saff-reminders.cron` to `/etc/cron.d/saff-reminders`. It runs `deploy/run-reminders.sh`, which reads `CRON_SECRET` from `.env.local` and calls the worker locally. Without it, reminders never send and every nudge fails with “Prayer times are being prepared”. (Supabase Cron, below, is an alternative.)
 5. **Point Supabase at the domain**: in Authentication → URL Configuration, set Site URL to the HTTPS origin and add it to Redirect URLs.
 6. **Smoke test** with two accounts: sign in by code, finish setup, record a prayer, share an invite link, join from the second account, enable notifications, and send a nudge.
+
+Vercel Web Analytics only works on Vercel: on your own server its script (`/_vercel/insights/script.js`) is not found, nothing is sent, and the browser console notes the failed load. Remove the analytics paragraph from `/privacy` if you deploy this way.
 
 To ship an update later, run `deploy/update.sh` as the `saff` user (it pulls, installs, builds, and restarts; requests may fail briefly during the build).
 

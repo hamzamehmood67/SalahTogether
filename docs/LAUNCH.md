@@ -106,7 +106,8 @@ Sign in with an emailed code, finish setup, record a prayer, create a circle, op
 
 ## P2: later
 
-- **Monitoring:** Vercel Analytics, Speed Insights or Sentry for errors. If you add any, update the Privacy policy, which says Saff has no analytics.
+- **Web Analytics:** the code already renders Vercel's `<Analytics />` (page paths only, no query strings or invite codes), and `/privacy` describes it. Turn Web Analytics on for the project in the Vercel dashboard (Project → Analytics → Enable) if it is not on yet; until then the script is not served and nothing is recorded.
+- **Monitoring:** Speed Insights or Sentry for errors. If you add either, update the Privacy policy, which describes Web Analytics only.
 - **Dev-only advisories:** `npm audit` reports advisories in `vitest` 3.x (test tooling, not deployed). Fixing them needs a major upgrade to vitest 5.
 - **Scale:** `get_dashboard` still returns each circle member's full history. Fine for families and friends; revisit when circles get large (a rolling window would change how long-ago badges are computed).
 - **Product:** Urdu/Arabic UI, re-authentication before account deletion, and a native Android app (the RPCs are already shared).
