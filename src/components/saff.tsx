@@ -110,6 +110,7 @@ import WelcomeReference from "./reference/welcome";
 import type { ReferenceValues } from "./reference/types";
 import type { NudgeControls, PageProps, Tab } from "./pages";
 import { Art, characterArt, characterBackground, Sheet } from "./ui";
+import { useBack } from "@/lib/use-back";
 import { useCheers } from "@/lib/use-cheers";
 const TABS = [
   { id: "today", label: "Today", icon: Sunrise },
@@ -462,6 +463,9 @@ export default function Saff() {
     lateCount = useRef(0),
     savingNow = useRef(new Set<string>());
   useEffect(() => {
+    // Another account starts from Today, not from where the last one was.
+    setTab("today");
+    setCircleView("list");
     setSheet(null);
     setNudged({});
     setCircleId("");
@@ -528,8 +532,9 @@ export default function Saff() {
     if (code) {
       params.delete("join");
       const query = params.toString();
+      // Next.js keeps its own state in the entry; without it, back reloads the page.
       window.history.replaceState(
-        null,
+        window.history.state,
         "",
         window.location.pathname +
           (query ? "?" + query : "") +
@@ -882,6 +887,12 @@ export default function Saff() {
     setConfirming(request);
     setSheet("confirm");
   }
+  function closeSheet() {
+    if (sheet === "onboarding") setSkippedSetup(true);
+    if (sheet === "notify") return finishNotify();
+    if (sheet === "character") return finishCharacter();
+    setSheet(sheet === "confirm" ? (confirming?.back ?? null) : null);
+  }
   function open(type: typeof sheet) {
     setDraft(settings);
     setFormValue("");
@@ -1081,6 +1092,22 @@ export default function Saff() {
     setCircleView(view);
     window.scrollTo({ top: 0 });
   }
+  // Steps away from Today, for the device's back button: a tab, then a circle,
+  // then a member in it, and any sheet on top.
+  const inCircles = !welcome && tab === "circles" && !!circle;
+  const showsMember = inCircles && circleView === "member" && !!viewedMember;
+  useBack(
+    (sheet ? 1 : 0) +
+      (!welcome && tab !== "today" ? 1 : 0) +
+      (inCircles && circleView !== "list" ? 1 : 0) +
+      (showsMember ? 1 : 0),
+    () => {
+      if (sheet) closeSheet();
+      else if (showsMember) showCircle("detail");
+      else if (inCircles && circleView !== "list") showCircle("list");
+      else navigate("today");
+    },
+  );
   function openMember(id: string) {
     setMemberId(id);
     showCircle("member");
@@ -1910,14 +1937,7 @@ export default function Saff() {
                 qibla: "Qibla direction",
               }[sheet]
             }
-            close={() => {
-              if (sheet === "onboarding") setSkippedSetup(true);
-              if (sheet === "notify") return finishNotify();
-              if (sheet === "character") return finishCharacter();
-              if (sheet === "confirm")
-                return setSheet(confirming?.back ?? null);
-              setSheet(null);
-            }}
+            close={closeSheet}
           >
             {sheet === "circle" && circle && (
               <>
