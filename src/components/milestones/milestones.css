@@ -401,6 +401,7 @@
 }
 .mil-pillar-note {
   min-height: 17px;
+  white-space: nowrap;
   font-size: 12px;
   font-weight: 600;
   line-height: 1.4;

@@ -90,7 +90,8 @@ export function PathJourney({
                   {m.earned
                     ? shortDate(m.earnedOn!, today)
                     : m === next && m.have > 0 && path.id !== "each"
-                      ? m.have.toLocaleString("en-US") + " so far"
+                      ? m.have.toLocaleString("en-US") +
+                        (m.have < 1000 ? " so far" : "")
                       : ""}
                 </span>
               </button>
