@@ -4,7 +4,14 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import type { Circle, RecordItem } from "@/lib/domain";
 import { milestones, weight, type Milestone } from "@/lib/milestones";
 import { MilestoneMedal } from "./medal";
-import { askFor, meet, onPageOpened, recall, remember } from "./memory";
+import {
+  askFor,
+  meet,
+  onPageOpened,
+  pageIsOpen,
+  recall,
+  remember,
+} from "./memory";
 
 // A tap on the next prayer restarts this wait, so marking a whole day at once
 // ends in one moment, and none of it is held up.
@@ -129,6 +136,7 @@ export function MilestoneCelebration({
     const timer = setTimeout(() => {
       const next = latest.current.filter((m) => waiting.current.includes(m.id));
       waiting.current = [];
+      if (pageIsOpen()) return;
       // Away from the tap: the next prayer to mark is right beside it.
       setPlace(
         (tap.current.y > window.innerHeight * 0.42 ? "top" : "bottom") +
@@ -156,19 +164,16 @@ export function MilestoneCelebration({
   useEffect(() => {
     leave.current = dismiss;
   });
+  // The milestones page shows them itself.
+  useEffect(() => onPageOpened(() => leave.current()), []);
   const open = shown.length > 0;
   useEffect(() => {
-    if (!open) return;
-    const off = onPageOpened(() => leave.current());
-    if (busy) return off;
+    if (!open || busy) return;
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") leave.current();
     };
     document.addEventListener("keydown", key);
-    return () => {
-      off();
-      document.removeEventListener("keydown", key);
-    };
+    return () => document.removeEventListener("keydown", key);
   }, [open, busy]);
   useEffect(() => {
     if (!open || held || busy) return;
