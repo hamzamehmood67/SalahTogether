@@ -246,6 +246,11 @@ test("everyone is listed with their day, you first, and opens their history", as
     "Hafsa",
     "Bilal",
   ]);
+  // Each row shows that member's character, not their initials.
+  for (const [i, art] of ["male", "female", "male", "female"].entries())
+    await expect(
+      everyone.nth(i).locator(`.cir-face[style*="avatars/${art}.svg"]`),
+    ).toHaveCount(1);
   await expect(everyone.nth(1)).toContainText("Prayed Fajr and Dhuhr");
   await expect(everyone.nth(1)).toContainText("8 full days in a row");
   await expect(everyone.nth(2)).not.toContainText("in a row");
