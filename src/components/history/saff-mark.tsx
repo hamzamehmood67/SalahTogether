@@ -5,11 +5,16 @@ import { NAMES, PRAYERS, type Prayer } from "@/lib/domain";
 
 const TOPS = [13, 8, 2, 8, 13];
 export type PillarState = "on" | "open" | "later";
+// `from` is the first prayer that counts: on the day a history begins, the
+// prayers before the first recorded one stay as faint as the days before it.
 export function pillarStates(
   prayed: (prayer: Prayer) => boolean,
   due: number,
+  from = 0,
 ): PillarState[] {
-  return PRAYERS.map((p, i) => (prayed(p) ? "on" : i < due ? "open" : "later"));
+  return PRAYERS.map((p, i) =>
+    prayed(p) ? "on" : i >= from && i < due ? "open" : "later",
+  );
 }
 export function pillarsLabel(states: PillarState[]) {
   return NAMES.map(
@@ -37,10 +42,10 @@ export function SaffMark({
   label?: string;
   className?: string;
 }) {
-  const full = states.every((s) => s === "on");
+  const whole = states.every((s) => s === "on");
   return (
     <svg
-      className={"saff-mark" + (full ? " full " : " ") + className}
+      className={"saff-mark" + (whole ? " whole " : " ") + className}
       width={size}
       height={size}
       viewBox="0 0 34 34"
