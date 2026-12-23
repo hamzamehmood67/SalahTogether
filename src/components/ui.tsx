@@ -101,7 +101,8 @@ export function Sheet({
       className="overlay"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
+      // Short: it covers the page, so taps wait for it to go.
+      exit={{ opacity: 0, transition: { duration: 0.18 } }}
       onClick={close}
     >
       <motion.div
