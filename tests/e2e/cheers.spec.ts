@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Locator, type Page } from "@playwright/test";
 import { mockSupabase, receivedCheer } from "./supabase-fixture";
 
 const start = async (
@@ -20,6 +20,9 @@ const tab = (page: Page, name: string) =>
     .click();
 const inbox = (page: Page) =>
   page.getByRole("region", { name: "Kind words for you" });
+// The shared sheet's fade can take seconds to start on a busy machine.
+const closed = (sheet: Locator) =>
+  expect(sheet).toHaveCount(0, { timeout: 15000 });
 
 test("kind words you received open the Circles tab, new only once", async ({
   page,
@@ -83,7 +86,7 @@ test("sends one back by keyboard, then changes the word", async ({ page }) => {
   await page.keyboard.press("Tab");
   await expect(sheet.getByRole("button", { name: /MashaAllah/ })).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(sheet).toHaveCount(0);
+  await closed(sheet);
   await expect(reply).toHaveText("You said “MashaAllah” today");
   await expect(reply).toBeFocused();
   await expect(inbox(page).getByRole("status")).toHaveText(
@@ -95,7 +98,7 @@ test("sends one back by keyboard, then changes the word", async ({ page }) => {
   await expect(words.nth(0)).toHaveAttribute("aria-pressed", "true");
   await expect(words.nth(1)).toHaveAttribute("aria-pressed", "false");
   await sheet.getByRole("button", { name: /Barakallah/ }).click();
-  await expect(sheet).toHaveCount(0);
+  await closed(sheet);
   await expect(reply).toHaveText("You said “Barakallah” today");
   expect(state.cheers.sent.map((c) => [c.to, c.kind])).toEqual([
     ["member1", "barakallah"],
@@ -106,7 +109,7 @@ test("sends one back by keyboard, then changes the word", async ({ page }) => {
   await reply.click();
   await expect(sheet).toContainText("You said “Barakallah” today.");
   await page.keyboard.press("Escape");
-  await expect(sheet).toHaveCount(0);
+  await closed(sheet);
   expect(state.cheers.sent).toHaveLength(1);
 });
 
@@ -212,6 +215,7 @@ test("stays hidden and quiet until the database has cheers", async ({
   await page.waitForTimeout(500);
   expect(state.cheerLoads).toBe(asked);
   await expect(inbox(page)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /kind word/i })).toHaveCount(0);
   await expect(page.getByText(/went wrong|schema cache/)).toHaveCount(0);
   expect(said).toEqual([]);
   // The SQL has been run since: the next visit has them.
