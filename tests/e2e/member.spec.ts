@@ -15,12 +15,15 @@ async function start(
   await page.goto("/");
   return state;
 }
-// The person's row on the circle page: the first design's button, or the row of
-// the page that replaces it.
-const memberRow = (page: Page, name: string) =>
-  page
+// What opens a person on the circle page: the first design's button, or on the
+// page that replaces it their row, or your own place when you are alone there.
+function memberRow(page: Page, name: string) {
+  const row = page
     .getByRole("button", { name: `View ${name} progress` })
     .or(page.locator(".cir-person", { hasText: name }));
+  const place = page.getByRole("button", { name: /^You: .*Open history$/ });
+  return (name === "Yusuf" ? row.or(place) : row).first();
+}
 async function openMember(page: Page, name: string) {
   const wide = (page.viewportSize()?.width ?? 0) >= 1024;
   await page
@@ -275,10 +278,11 @@ test("the milestones open in full and give focus back", async ({ page }) => {
   await start(page, { rich: true });
   await openMember(page, "Ammi");
   const more = page.getByRole("button", { name: /^See all \d+ milestones$/ });
+  const count = Number((await more.innerText()).match(/\d+/));
   await more.click();
   const sheet = page.getByRole("dialog", { name: "Ammi’s milestones" });
-  await expect(sheet.getByText("Steadfast")).toBeVisible();
-  await expect(sheet.getByText("Full Day", { exact: true })).toBeVisible();
+  await expect(sheet).toBeVisible();
+  await expect(sheet.getByRole("listitem")).toHaveCount(count);
   await page.keyboard.press("Escape");
   await expect(sheet).toHaveCount(0);
   await expect(more).toBeFocused();
