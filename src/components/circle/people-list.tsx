@@ -2,7 +2,6 @@
 // Everyone in the circle and their day, in the circle's own order with you first.
 import { useState } from "react";
 import { ChevronRight } from "lucide-react";
-import { PRAYERS } from "@/lib/domain";
 import {
   begunFor,
   dayOf,
