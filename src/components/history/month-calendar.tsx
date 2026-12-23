@@ -20,6 +20,7 @@ export function MonthCalendar({
   month,
   today,
   openToday,
+  since,
   selected,
   focus,
   onSelect,
@@ -31,6 +32,8 @@ export function MonthCalendar({
   today: string;
   // How many of today's prayers have begun.
   openToday: number;
+  // The first recorded prayer. Unrecorded prayers on days before it stay faint.
+  since?: string;
   selected?: string;
   // Index of one prayer to follow through the month.
   focus?: number;
@@ -103,7 +106,7 @@ export function MonthCalendar({
                   focus={focus}
                   states={pillarStates(
                     (p) => prayedOn(index, day, p),
-                    dueOn(day, today, openToday),
+                    since && day < since ? 0 : dueOn(day, today, openToday),
                   )}
                 />
               </button>
