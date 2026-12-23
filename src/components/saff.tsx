@@ -1918,6 +1918,7 @@ export default function Saff() {
       <AnimatePresence>
         {sheet && sheet !== "location" && (
           <Sheet
+            backStep={false}
             title={
               {
                 location: "Prayer times for",

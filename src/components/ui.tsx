@@ -1,9 +1,10 @@
 "use client";
 // Small pieces shared by the controller and the app-owned pages.
 import { useEffect, useRef } from "react";
-import { motion } from "motion/react";
+import { motion, useIsPresent } from "motion/react";
 import { X } from "lucide-react";
 import type { Gender } from "@/lib/domain";
+import { useBackStep } from "@/lib/use-back";
 export function Art({
   id,
   size = 48,
@@ -50,15 +51,21 @@ export function Medal({
 export function Sheet({
   title,
   close,
+  backStep = true,
   children,
 }: {
   title: string;
   close: () => void;
+  // The device's back button closes it. False only for the controller's sheet,
+  // which it counts among its own steps.
+  backStep?: boolean;
   children: React.ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const closeRef = useRef(close);
   closeRef.current = close;
+  // Not while it fades out: that step has already been taken.
+  useBackStep(useIsPresent() && backStep, close);
   useEffect(() => {
     const previous = document.activeElement as HTMLElement;
     const body = document.body.style.overflow;
