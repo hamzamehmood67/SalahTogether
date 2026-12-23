@@ -10,7 +10,8 @@ import {
   type Person,
 } from "@/lib/journey";
 import type { Milestone } from "@/lib/milestones";
-import { Medal, Sheet } from "../ui";
+import { MilestoneMedal } from "../milestones/medal";
+import { Sheet } from "../ui";
 
 // Six stand on the shelf; the rest open in a sheet.
 const SHELF = 6;
@@ -32,7 +33,7 @@ export function MilestoneShelf({
         <ul className="mem-shelf">
           {reached.slice(0, SHELF).map((m) => (
             <li key={m.id}>
-              <Medal med={m.med} glyph={m.glyph} size={68} />
+              <MilestoneMedal m={m} size={68} />
               <strong>{m.name}</strong>
               {m.earnedOn && <span>{dateWords(m.earnedOn, today)}</span>}
             </li>
@@ -61,7 +62,7 @@ export function MilestoneShelf({
                       <ul>
                         {group.items.map((m) => (
                           <li key={m.id}>
-                            <Medal med={m.med} glyph={m.glyph} size={46} />
+                            <MilestoneMedal m={m} size={46} />
                             <span>
                               <strong>{m.name}</strong>
                               {m.earnedOn && (
@@ -91,7 +92,7 @@ function readsFor(who: Person, m: Milestone) {
 function NextMilestone({ who, next }: { who: Person; next: Milestone }) {
   return (
     <div className="mem-next">
-      <Medal med={next.med} glyph={next.glyph} size={52} />
+      <MilestoneMedal m={next} size={52} />
       <div>
         <h3>Coming next: {next.name}</h3>
         {readsFor(who, next) && <p>{next.desc}</p>}
