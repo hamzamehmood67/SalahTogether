@@ -37,10 +37,10 @@ export function SaffMark({
   label?: string;
   className?: string;
 }) {
-  const full = states.every((s) => s === "on");
+  const whole = states.every((s) => s === "on");
   return (
     <svg
-      className={"saff-mark" + (full ? " full " : " ") + className}
+      className={"saff-mark" + (whole ? " whole " : " ") + className}
       width={size}
       height={size}
       viewBox="0 0 34 34"

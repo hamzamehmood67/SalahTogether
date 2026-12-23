@@ -190,9 +190,6 @@
   gap: 6px;
   min-height: 64px;
 }
-.ins-picture .saff-mark-key .saff-mark {
-  width: 28px;
-}
 .ins-year {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
