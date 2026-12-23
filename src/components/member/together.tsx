@@ -77,8 +77,9 @@ export function WhoCanSee({
       <p>{viewersLine(people.map((m) => m.name))}</p>
       <p className="mem-note">
         {people.length ? "They see" : "People who join will see"} your name,
-        your character and the prayers you record. Your email, your city and
-        your reminders stay private.
+        your character and the prayers you record. They can also tell whether
+        you accept gentle reminders, and when your date is different from
+        theirs. Your email and your city stay private.
       </p>
     </section>
   );
