@@ -6,10 +6,91 @@ import {
   type Circle,
   type RecordItem,
 } from "../../src/lib/domain";
+import type { Cheer, CheerKind } from "../../src/lib/cheers";
 
 export const AUTH_KEY = "sb-saff-test-auth-token";
 export const NOTIFY_LATER_KEY = "saff-notify-later:";
 const id = "11111111-1111-4111-8111-111111111111";
+// Steady but human: Fajr is missed most, some days are partial, and a few are
+// empty. Deterministic, so screenshots and counts never change between runs.
+export function richHistory(seed: number, days = 120): RecordItem[] {
+  const today = "2026-09-29";
+  return Array.from({ length: days }, (_, ago) =>
+    PRAYERS.filter((_, p) => {
+      // Asr is current on the frozen clock, so later prayers cannot be recorded.
+      if (ago === 0 && p > 1) return false;
+      if (ago < 9 && seed === 1) return true;
+      const roll = (ago * 37 + p * 53 + seed * 71 + ago * p * 11) % 100;
+      if ((ago + seed * 5) % 23 === 0) return false;
+      return roll >= [38, 12, 18, 6, 14][p];
+    }).map((prayer) => ({ date: shiftDate(today, -ago), prayer })),
+  ).flat();
+}
+const RICH_MEMBERS: Circle["members"] = [
+  {
+    id: "member2",
+    name: "Abdur-Rahman Siddiqui",
+    records: richHistory(2),
+    nudges: true,
+    gender: "male",
+  },
+  {
+    id: "member3",
+    name: "Hafsa",
+    records: richHistory(3, 40).filter((r) => r.date !== "2026-09-29"),
+    nudges: false,
+    gender: "female",
+  },
+  // Joined today: no history at all.
+  { id: "member4", name: "Bilal", records: [], nudges: true, gender: null },
+];
+// A cheer someone sent the signed-in account, for state.cheers.received.
+export function receivedCheer(
+  from: string,
+  kind: CheerKind,
+  daysAgo = 0,
+  answered = false,
+): Cheer {
+  const day = shiftDate("2026-09-29", -daysAgo);
+  return {
+    id: `cheer-${from}-${day}`,
+    from,
+    to: id,
+    day,
+    kind,
+    at: day + "T08:30:00.25+00:00",
+    answered,
+  };
+}
+// Pins the date and leaves every timer real. Playwright's own clock also replaces
+// performance.now, which runs further ahead with each reload; animations then
+// start that much late, and a closed sheet stays for seconds. Call it before goto.
+export async function fixDate(page: Page, date: Date) {
+  await page.addInitScript((at) => {
+    const Real = Date;
+    window.Date = class extends Real {
+      constructor(...given: unknown[]) {
+        if (given.length) super(...(given as [number]));
+        else super(at);
+      }
+      static now() {
+        return at;
+      }
+    } as DateConstructor;
+  }, date.getTime());
+}
+// Reloads soon after something was closed. Closing it takes one step back in the
+// browser's history, and Chrome abandons a reload (ERR_ABORTED) when that step
+// lands while the reload is still loading. A person would press reload again.
+export async function reload(page: Page) {
+  try {
+    await page.reload();
+  } catch (e) {
+    if (!String(e).includes("ERR_ABORTED")) throw e;
+    await page.reload();
+  }
+}
+
 // Browser-only network fixtures. Nothing here is imported by the app.
 export async function mockSupabase(
   page: Page,
@@ -23,17 +104,24 @@ export async function mockSupabase(
     characterPrompt?: boolean;
     // Answer sign-in emails like a project that hit its hourly email cap.
     emailLimit?: boolean;
+    // Four months of uneven history and a circle of five, for pages that read
+    // patterns out of it.
+    rich?: boolean;
+    // False answers like a database where the cheers SQL has not been run yet.
+    cheersInstalled?: boolean;
   } = {},
 ) {
   const populated = options.populated ?? true;
-  const records: RecordItem[] = populated
-    ? Array.from({ length: 8 }, (_, day) =>
-        (day ? PRAYERS : PRAYERS.slice(0, 2)).map((prayer) => ({
-          date: shiftDate("2026-09-29", -day),
-          prayer,
-        })),
-      ).flat()
-    : [];
+  const records: RecordItem[] = options.rich
+    ? richHistory(1)
+    : populated
+      ? Array.from({ length: 8 }, (_, day) =>
+          (day ? PRAYERS : PRAYERS.slice(0, 2)).map((prayer) => ({
+            date: shiftDate("2026-09-29", -day),
+            prayer,
+          })),
+        ).flat()
+      : [];
   const state = {
     settings: {
       ...DEFAULT_SETTINGS,
@@ -62,6 +150,7 @@ export async function mockSupabase(
                 nudges: true,
                 gender: "female",
               },
+              ...(options.rich ? RICH_MEMBERS : []),
             ],
           },
         ]
@@ -70,12 +159,21 @@ export async function mockSupabase(
     emailLimit: options.emailLimit ?? false,
     otpRequests: 0,
     pushRegistered: false,
+    // Gentle reminders sent to other members, as send_nudge received them.
+    nudges: [] as { p_recipient: string; p_prayer: string }[],
     // Set by tests: make set_prayer or register_push_subscription fail like a
     // dropped connection ("network") or a server fault ("technical"),
     // and hold set_prayer answers back for prayerDelay ms.
     failPrayer: null as null | "network" | "technical",
     failPush: null as null | "network" | "technical",
     prayerDelay: 0,
+    // Kind words: what the account received and sent, how often the app asked
+    // for them, and the same two kinds of failure and delay for send_cheer.
+    cheersInstalled: options.cheersInstalled ?? true,
+    cheers: { received: [] as Cheer[], sent: [] as Cheer[] },
+    cheerLoads: 0,
+    failCheer: null as null | "network" | "technical",
+    cheerDelay: 0,
     deleted: false,
   };
   if (!options.notifyPrompt)
@@ -127,7 +225,11 @@ export async function mockSupabase(
         ? state.failPrayer
         : method === "register_push_subscription"
           ? state.failPush
-          : null;
+          : method === "send_cheer"
+            ? state.failCheer
+            : null;
+    if (method === "send_cheer" && state.cheerDelay)
+      await new Promise((resolve) => setTimeout(resolve, state.cheerDelay));
     if (failure === "network") {
       await route.abort("internetdisconnected");
       return;
@@ -282,8 +384,79 @@ export async function mockSupabase(
           { id, name: state.settings.name, records: state.records },
         ],
       });
+    } else if (method === "get_cheers" || method === "send_cheer") {
+      if (method === "get_cheers") state.cheerLoads++;
+      if (!state.cheersInstalled) {
+        await route.fulfill({
+          status: 404,
+          json: {
+            code: "PGRST202",
+            message: `Could not find the function public.${method} without parameters in the schema cache`,
+          },
+        });
+        return;
+      }
+      const shares = (other: string) =>
+        state.circles.some((c) => c.members.some((m) => m.id === other));
+      if (method === "get_cheers")
+        result = {
+          today: "2026-09-29",
+          received: state.cheers.received.filter((c) => shares(c.from)),
+          sent: state.cheers.sent.filter((c) => shares(c.to)),
+        };
+      else {
+        const { p_recipient: to, p_kind: kind } = payload;
+        const refusal = !["mashallah", "barakallah", "dua"].includes(kind)
+          ? "Choose one of the three kind words"
+          : to === id
+            ? "Kind words are for the other people in your circles"
+            : !shares(to)
+              ? "You can only send a kind word to someone in your circles"
+              : null;
+        if (refusal) {
+          await route.fulfill({
+            status: 400,
+            json: { code: "P0001", message: refusal },
+          });
+          return;
+        }
+        let cheer = state.cheers.sent.find((c) => c.to === to);
+        if (cheer) cheer.kind = kind;
+        else {
+          cheer = {
+            id: "sent-" + to,
+            from: id,
+            to,
+            day: "2026-09-29",
+            kind,
+            at: "2026-09-29T11:50:00+00:00",
+          };
+          state.cheers.sent.push(cheer);
+          state.cheers.received.forEach((c) => {
+            if (c.from === to) c.answered = true;
+          });
+        }
+        result = cheer;
+      }
     } else if (method === "register_push_subscription") {
       state.pushRegistered = true;
+    } else if (method === "send_nudge") {
+      const { p_recipient, p_prayer } = payload;
+      if (
+        state.nudges.some(
+          (n) => n.p_recipient === p_recipient && n.p_prayer === p_prayer,
+        )
+      ) {
+        await route.fulfill({
+          status: 400,
+          json: {
+            code: "P0001",
+            message: "A gentle reminder has already been sent for this prayer",
+          },
+        });
+        return;
+      }
+      state.nudges.push({ p_recipient, p_prayer });
     } else if (method === "delete_account") {
       state.deleted = true;
       state.records = [];

@@ -12,16 +12,11 @@ import {
   Users,
   ChartNoAxesColumnIncreasing,
   Award,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  Plus,
   Check,
   X,
   MapPin,
   LocateFixed,
   ArrowRight,
-  ArrowUpRight,
   Settings as SettingsIcon,
   LogOut,
   Copy,
@@ -29,13 +24,8 @@ import {
   BellOff,
   Trash2,
   Share2,
-  Menu,
   Mail,
   LoaderCircle,
-  Heart,
-  CheckCheck,
-  CalendarDays,
-  ArrowLeft,
   RotateCcw,
   Search,
   Download,
@@ -53,18 +43,15 @@ import {
   Gender,
   DEFAULT_SETTINGS,
   Place,
-  RecordItem,
   Prayer,
+  type Member,
   dateKey,
   shiftDate,
-  weekStart,
   countDay,
   streak,
-  bestStreak,
   prayerTimes,
   missedWindow,
   timeLabel,
-  badges,
   methodLabel,
   METHODS,
   placeSettings,
@@ -100,135 +87,24 @@ import {
   recordsCsv,
 } from "@/lib/export";
 import TodayReference from "./reference/today";
-import CircleReference from "./reference/circle";
-import CirclesPage from "./circles-page";
-import InsightsReference from "./reference/insights";
-import MilestonesReference from "./reference/milestones";
+import CirclesPage from "./circle/circles-page";
+import CirclePage from "./circle/circle-page";
+import MemberPage from "./member/member-page";
+import InsightsPage from "./insights/insights-page";
+import MilestonesPage from "./milestones/milestones-page";
+import { MilestoneCelebration } from "./milestones/celebration";
 import WelcomeReference from "./reference/welcome";
 import type { ReferenceValues } from "./reference/types";
-type Tab = "today" | "circles" | "insights" | "milestones";
+import type { NudgeControls, PageProps, Tab } from "./pages";
+import { Art, characterArt, characterBackground, Sheet } from "./ui";
+import { useBack } from "@/lib/use-back";
+import { useCheers } from "@/lib/use-cheers";
 const TABS = [
   { id: "today", label: "Today", icon: Sunrise },
   { id: "circles", label: "Circles", icon: Users },
   { id: "insights", label: "Insights", icon: ChartNoAxesColumnIncreasing },
   { id: "milestones", label: "Milestones", icon: Award },
 ] as const;
-export function Art({
-  id,
-  size = 48,
-  className = "",
-}: {
-  id: string;
-  size?: number;
-  className?: string;
-}) {
-  return (
-    <svg
-      className={"art " + className}
-      width={size}
-      height={size}
-      viewBox="0 0 64 64"
-      aria-hidden="true"
-    >
-      <use href={"/saff-symbols.svg#" + id} />
-    </svg>
-  );
-}
-function Medal({
-  med,
-  glyph,
-  size = 64,
-}: {
-  med: string;
-  glyph: string;
-  size?: number;
-}) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
-      <use href={"/saff-symbols.svg#" + med} />
-      <use
-        href={"/saff-symbols.svg#" + glyph}
-        x="19"
-        y="14"
-        width="26"
-        height="26"
-      />
-    </svg>
-  );
-}
-function Sheet({
-  title,
-  close,
-  children,
-}: {
-  title: string;
-  close: () => void;
-  children: React.ReactNode;
-}) {
-  const ref = useRef<HTMLDivElement>(null);
-  const closeRef = useRef(close);
-  closeRef.current = close;
-  useEffect(() => {
-    const previous = document.activeElement as HTMLElement;
-    const body = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    ref.current?.focus();
-    const handle = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeRef.current();
-      if (e.key === "Tab") {
-        const els = ref.current?.querySelectorAll<HTMLElement>(
-          'button,input,select,a[href],[tabindex="0"]',
-        );
-        if (!els?.length) return;
-        const first = els[0],
-          last = els[els.length - 1];
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault();
-          last.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault();
-          first.focus();
-        }
-      }
-    };
-    document.addEventListener("keydown", handle);
-    return () => {
-      document.body.style.overflow = body;
-      document.removeEventListener("keydown", handle);
-      previous?.focus();
-    };
-  }, []);
-  return (
-    <motion.div
-      className="overlay"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      onClick={close}
-    >
-      <motion.div
-        ref={ref}
-        tabIndex={-1}
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        className="sheet"
-        initial={{ y: 50 }}
-        animate={{ y: 0 }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="sheet-handle" />
-        <header>
-          <h2>{title}</h2>
-          <button className="icon-button" onClick={close} aria-label="Close">
-            <X size={20} />
-          </button>
-        </header>
-        {children}
-      </motion.div>
-    </motion.div>
-  );
-}
 // Shown in turn on the honesty check for a prayer marked after its time.
 const HONESTY_REMINDERS = [
   {
@@ -350,13 +226,6 @@ function postponeTravel(user: string, zone: string) {
   }
 }
 // Each person's character; a sleepy crescent stands in until they choose.
-function characterArt(gender?: Gender | null) {
-  return "/avatars/" + (gender || "neutral") + ".svg";
-}
-// The reference screens' avatar circles take the character over the member's color.
-function characterBackground(gender: Gender | null | undefined, color: string) {
-  return "url(" + characterArt(gender) + ") center / cover no-repeat, " + color;
-}
 function CharacterChoice({
   value,
   choose,
@@ -494,6 +363,7 @@ export default function Saff() {
   );
   const [installHelp, setInstallHelp] = useState(false);
   const { settings, records, circles, ready, welcome, userId } = app;
+  const cheers = useCheers(welcome ? null : userId);
   const [tab, setTab] = useState<Tab>("today"),
     [sheet, setSheet] = useState<
       | null
@@ -504,7 +374,6 @@ export default function Saff() {
       | "invite"
       | "goal"
       | "auth"
-      | "member"
       | "circle"
       | "onboarding"
       | "delete"
@@ -517,19 +386,12 @@ export default function Saff() {
     [now, setNow] = useState(new Date()),
     [toast, setToast] = useState(""),
     [just, setJust] = useState<string | null>(null),
-    [badgeFlip, setBadgeFlip] = useState(0),
     [nudged, setNudged] = useState<Record<string, boolean>>({}),
     [pending, setPending] = useState(false),
     // Prayers whose tap is still saving ("fajr|2026-09-29"); others stay tappable.
     [saving, setSaving] = useState<string[]>([]),
     [circleId, setCircleId] = useState(""),
-    [badgeId, setBadgeId] = useState("year"),
-    [period, setPeriod] = useState<"week" | "month">("week"),
-    [week, setWeek] = useState(""),
-    [month, setMonth] = useState(""),
-    [selectedDay, setSelectedDay] = useState(""),
     [memberId, setMemberId] = useState(""),
-    [memberDay, setMemberDay] = useState(""),
     [email, setEmail] = useState(""),
     [formValue, setFormValue] = useState(""),
     [draft, setDraft] = useState<Settings>(settings),
@@ -545,8 +407,11 @@ export default function Saff() {
     [intent, setIntent] = useState<"create" | "join" | null>(null),
     // Shown while the member-invite switch is saving; null shows the saved value.
     [invitesSaving, setInvitesSaving] = useState<boolean | null>(null),
-    // The Circles tab lists every circle; "detail" shows the selected one.
-    [circleView, setCircleView] = useState<"list" | "detail">("list"),
+    // The Circles tab lists every circle; "detail" shows the selected one, and
+    // "member" one member's history in it.
+    [circleView, setCircleView] = useState<"list" | "detail" | "member">(
+      "list",
+    ),
     // Each visit: check whether to offer notifications before other prompts.
     [notifyStep, setNotifyStep] = useState<"checking" | "offer" | "done">(
       "checking",
@@ -579,6 +444,9 @@ export default function Saff() {
     lateCount = useRef(0),
     savingNow = useRef(new Set<string>());
   useEffect(() => {
+    // Another account starts from Today, not from where the last one was.
+    setTab("today");
+    setCircleView("list");
     setSheet(null);
     setNudged({});
     setCircleId("");
@@ -645,8 +513,9 @@ export default function Saff() {
     if (code) {
       params.delete("join");
       const query = params.toString();
+      // Next.js keeps its own state in the entry; without it, back reloads the page.
       window.history.replaceState(
-        null,
+        window.history.state,
         "",
         window.location.pathname +
           (query ? "?" + query : "") +
@@ -778,12 +647,6 @@ export default function Saff() {
       ? prayerTimes(settings, shiftDate(today, 1)).fajr
       : times[PRAYERS[nextIndex]];
   const circle = circles.find((c) => c.id === circleId) || circles[0];
-  const allBadges = useMemo(
-    () => badges(records, today, circles),
-    [records, today, circles],
-  );
-  const selectedBadge = allBadges.find((b) => b.id === badgeId) || allBadges[0];
-  const earned = allBadges.filter((b) => b.have >= b.need).length;
   useEffect(() => {
     // Prayer times fall on whole minutes, so the rest of the screen only needs
     // the clock at each minute's turn (the countdown keeps its own seconds).
@@ -999,6 +862,12 @@ export default function Saff() {
     setConfirming(request);
     setSheet("confirm");
   }
+  function closeSheet() {
+    if (sheet === "onboarding") setSkippedSetup(true);
+    if (sheet === "notify") return finishNotify();
+    if (sheet === "character") return finishCharacter();
+    setSheet(sheet === "confirm" ? (confirming?.back ?? null) : null);
+  }
   function open(type: typeof sheet) {
     setDraft(settings);
     setFormValue("");
@@ -1039,105 +908,8 @@ export default function Saff() {
     }
     open("invite");
   }
-  // Insights shows one week (Monday to Sunday) or one month at a time.
-  const selectedMonth = month || today.slice(0, 7);
-  const [yearNum, monthNum] = selectedMonth.split("-").map(Number);
-  const daysInMonth = new Date(yearNum, monthNum, 0).getDate();
-  const thisWeek = weekStart(today);
-  const selectedWeek = week || thisWeek;
-  const periodDays =
-    period === "week"
-      ? Array.from({ length: 7 }, (_, i) => shiftDate(selectedWeek, i))
-      : Array.from(
-          { length: daysInMonth },
-          (_, i) => selectedMonth + "-" + String(i + 1).padStart(2, "0"),
-        );
-  const inPeriod = new Set(periodDays);
-  const periodRecords = records.filter((r) => inPeriod.has(r.date));
-  const pickedDay = inPeriod.has(selectedDay)
-    ? selectedDay
-    : inPeriod.has(today)
-      ? today
-      : periodDays[0];
-  const periodLabel =
-    period === "week"
-      ? new Intl.DateTimeFormat("en-GB", {
-          day: "numeric",
-          month: "short",
-          year:
-            selectedWeek.slice(0, 4) === today.slice(0, 4)
-              ? undefined
-              : "numeric",
-          timeZone: "UTC",
-        }).formatRange(
-          new Date(selectedWeek + "T12:00:00Z"),
-          new Date(shiftDate(selectedWeek, 6) + "T12:00:00Z"),
-        )
-      : new Date(yearNum, monthNum - 1, 1).toLocaleDateString("en-US", {
-          month: "long",
-          year: "numeric",
-        });
-  const closedDays = periodDays.filter((d) => d < today);
-  const fullDays = closedDays.filter((d) => countDay(records, d) === 5).length;
-  function changeMonth(n: number) {
-    const d = new Date(yearNum, monthNum - 1 + n, 1);
-    setMonth(d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"));
-    setSelectedDay("");
-  }
-  function changeWeek(n: number) {
-    setWeek(shiftDate(selectedWeek, n * 7));
-    setSelectedDay("");
-  }
-  // Switching between week and month keeps the picked day in view.
-  function showPeriod(next: "week" | "month") {
-    setPeriod(next);
-    setWeek(weekStart(pickedDay));
-    setMonth(pickedDay.slice(0, 7));
-    setSelectedDay(pickedDay);
-  }
-  const circleMonthTotal =
-    circle?.members.reduce(
-      (n, m) =>
-        n +
-        m.records.filter((r) => r.date.startsWith(today.slice(0, 7))).length,
-      0,
-    ) || 0;
-  function groupGoal() {
-    return circle ? (
-      <div className="group-goal">
-        <Art id="icoMark" size={48} />
-        <div className="grow">
-          <div className="between">
-            <strong>
-              Circle goal ·{" "}
-              {now.toLocaleDateString("en-US", {
-                month: "long",
-                timeZone: settings.timezone,
-              })}
-            </strong>
-            <span>
-              {circleMonthTotal} / {circle.goal}
-            </span>
-          </div>
-          <div className="track mint">
-            <span
-              style={{
-                width:
-                  Math.min(100, (circleMonthTotal / circle.goal) * 100) + "%",
-              }}
-            />
-          </div>
-          <small>
-            {circle.name} · {Math.max(0, circle.goal - circleMonthTotal)}{" "}
-            prayers together to go
-          </small>
-        </div>
-      </div>
-    ) : null;
-  }
   const currentName = NAMES[Math.max(0, currentIndex)];
   const viewedMember = circle?.members.find((m) => m.id === memberId);
-  const viewedDate = memberDay || viewedMember?.localDate || today;
   const avatarColors = [
     ["#F5B942", "#1A1400"],
     ["#FF9DBB", "#3A0F1F"],
@@ -1154,11 +926,6 @@ export default function Saff() {
     "right after sunset",
     "nightfall",
   ];
-  const milestonePct = Math.round(
-    Math.min(1, selectedBadge.have / selectedBadge.need) * 100,
-  );
-  const milestoneLeft = Math.max(0, selectedBadge.need - selectedBadge.have);
-  const isEarned = selectedBadge.have >= selectedBadge.need;
   // Without an Islamic calendar in this browser, Today falls back to the
   // Gregorian day and month after the weekday.
   const todayLabel =
@@ -1168,21 +935,51 @@ export default function Saff() {
       month: "short",
       timeZone: settings.timezone,
     });
-  const firstYearMonth = new Date(
-    Number(today.slice(0, 4)),
-    Number(today.slice(5, 7)) - 12,
-    1,
+  const nudgeKey = (m: Member) => m.id + (m.localDate || today) + activePrayer;
+  const nudge: NudgeControls = {
+    allowed: (m) =>
+      m.id !== userId &&
+      !!m.nudges &&
+      currentIndex >= 0 &&
+      !m.records.some(
+        (r) => r.date === (m.localDate || today) && r.prayer === activePrayer,
+      ),
+    sent: (m) => !!nudged[nudgeKey(m)],
+    send: (m) =>
+      run(async () => {
+        await app.nudge(m.id, activePrayer);
+        setNudged((v) => ({ ...v, [nudgeKey(m)]: true }));
+        notify("Gentle reminder queued for " + m.name);
+      }),
+  };
+  function showCircle(view: typeof circleView) {
+    setCircleView(view);
+    window.scrollTo({ top: 0 });
+  }
+  // Steps away from Today, for the device's back button: a tab, then a circle,
+  // then a member in it, and any sheet on top.
+  const inCircles = !welcome && tab === "circles" && !!circle;
+  const showsMember = inCircles && circleView === "member" && !!viewedMember;
+  useBack(
+    (sheet ? 1 : 0) +
+      (!welcome && tab !== "today" ? 1 : 0) +
+      (inCircles && circleView !== "list" ? 1 : 0) +
+      (showsMember ? 1 : 0),
+    () => {
+      if (sheet) closeSheet();
+      else if (showsMember) showCircle("detail");
+      else if (inCircles && circleView !== "list") showCircle("list");
+      else navigate("today");
+    },
   );
-  const firstYearKey =
-    firstYearMonth.getFullYear() +
-    "-" +
-    String(firstYearMonth.getMonth() + 1).padStart(2, "0");
-  const firstWeek = weekStart(firstYearKey + "-01");
+  function openMember(id: string) {
+    setMemberId(id);
+    showCircle("member");
+  }
   const referenceValues: ReferenceValues = {
     name: settings.name,
     me: characterBackground(settings.gender, "#F5B942"),
     toast: sheet ? null : toast,
-    goToday: () => navigate("today"),
     goCircles: () => navigate("circles"),
     goInsights: () => navigate("insights"),
     goMilestones: () => navigate("milestones"),
@@ -1302,7 +1099,7 @@ export default function Saff() {
             ? "Tap once you’ve prayed"
             : later
               ? "Upcoming"
-              : "Not logged — tap to add",
+              : "Not recorded. Tap to add",
         statusColor: complete ? "#F5B942" : active ? "#FFD27A" : "#A7ADCF",
         label:
           NAMES[i] +
@@ -1391,331 +1188,22 @@ export default function Saff() {
             ]
           : [],
       ),
-    circleSubtitle: circle
-      ? circle.members.length + " members · " + currentName + " time now"
-      : "Create a circle or join with an invite",
-    manageCircles: () => open("circle"),
-    goBack: () => setCircleView("list"),
-    invite: () => (circle ? invite() : open("create")),
-    keptToday:
-      circle?.members.reduce(
-        (sum, m) => sum + countDay(m.records, m.localDate || today),
-        0,
-      ) || 0,
-    dueToday: (circle?.members.length || 0) * Math.max(0, currentIndex + 1),
-    openText: circle
-      ? circle.members.filter(
-          (m) =>
-            !m.records.some(
-              (r) =>
-                r.date === (m.localDate || today) && r.prayer === activePrayer,
-            ),
-        ).length +
-        " of you still have " +
-        currentName +
-        " open"
-      : "Bring your family or friends together",
-    pills: PRAYERS.map((p, i) => ({
-      icon: "#ico" + NAMES[i],
-      val:
-        i > currentIndex
-          ? timeLabel(times[p], settings.timezone).replace(/ [AP]M/, "")
-          : (circle?.members.filter((m) =>
-              m.records.some(
-                (r) => r.date === (m.localDate || today) && r.prayer === p,
-              ),
-            ).length || 0) +
-            "/" +
-            (circle?.members.length || 0),
-      color: i > currentIndex ? "#A7ADCF" : "#F5B942",
-    })),
-    members: (circle?.members || []).map((m, i) => {
-      const day = m.localDate || today,
-        recorded = m.records.some(
-          (r) => r.date === day && r.prayer === activePrayer,
-        );
-      return {
-        name: m.name,
-        init: "",
-        bg: characterBackground(m.gender, avatarColors[i % 6][0]),
-        fg: avatarColors[i % 6][1],
-        isYou: m.id === userId,
-        streak: streak(m.records, day),
-        delay: 0.16 + i * 0.05 + "s",
-        dots: PRAYERS.map((p, j) => ({
-          cls:
-            "dot " +
-            (m.records.some((r) => r.date === day && r.prayer === p)
-              ? "d"
-              : j > currentIndex
-                ? "u"
-                : "p"),
-        })),
-        dotsLabel: PRAYERS.map(
-          (p, j) =>
-            NAMES[j] +
-            (m.records.some((r) => r.date === day && r.prayer === p)
-              ? " prayed"
-              : " not logged"),
-        ).join(", "),
-        canNudge: m.id !== userId && m.nudges && !recorded && currentIndex >= 0,
-        prayedNow: recorded,
-        nudged: !!nudged[m.id + day + activePrayer],
-        nudgeCls: "nudge" + (nudged[m.id + day + activePrayer] ? " sent" : ""),
-        nudgeText: nudged[m.id + day + activePrayer] ? "Nudged" : "Nudge",
-        nudgeLabel: "Send " + m.name + " a gentle reminder for " + currentName,
-        onNudge: () =>
-          run(async () => {
-            await app.nudge(m.id, activePrayer);
-            setNudged((v) => ({ ...v, [m.id + day + activePrayer]: true }));
-            notify("Gentle reminder queued for " + m.name);
-          }),
-        inspect: () => {
-          setMemberId(m.id);
-          setMemberDay(day);
-          setSheet("member");
-        },
-      };
-    }),
-    week: Array.from({ length: 7 }, (_, i) => {
-      const day = shiftDate(today, i - 6);
-      return {
-        l: new Date(day + "T12:00:00").toLocaleDateString("en-US", {
-          weekday: "narrow",
-        }),
-        delay: 0.55 + i * 0.05 + "s",
-        color: i === 6 ? "#F5B942" : "#A7ADCF",
-        segs: PRAYERS.map((p) => {
-          const amount =
-            circle?.members.filter((m) =>
-              m.records.some((r) => r.date === day && r.prayer === p),
-            ).length || 0;
-          return (
-            "bseg" +
-            (amount
-              ? " l" +
-                Math.max(
-                  1,
-                  Math.round((amount / (circle?.members.length || 1)) * 4),
-                )
-              : "")
-          );
-        }),
-      };
-    }),
-    yearLine:
-      new Set(records.map((r) => r.date)).size +
-      " days logged · " +
-      records.length.toLocaleString() +
-      " prayers",
-    periods: (["week", "month"] as const).map((p) => ({
-      label: p === "week" ? "Week" : "Month",
-      sel: period === p,
-      pick: () => showPeriod(p),
-    })),
-    monthName: periodLabel,
-    monthNote: inPeriod.has(today)
-      ? "This " + period + " · so far"
-      : "Tap any bar for that day",
-    previousLabel: "Previous " + period,
-    nextLabel: "Next " + period,
-    prev: () => (period === "week" ? changeWeek(-1) : changeMonth(-1)),
-    next: () => (period === "week" ? changeWeek(1) : changeMonth(1)),
-    atStart:
-      period === "week"
-        ? selectedWeek <= firstWeek
-        : selectedMonth <= firstYearKey,
-    atEnd:
-      period === "week"
-        ? selectedWeek >= thisWeek
-        : selectedMonth >= today.slice(0, 7),
-    kept: periodRecords.length,
-    due:
-      closedDays.length * 5 +
-      (inPeriod.has(today) ? Math.max(0, currentIndex + 1) : 0),
-    full: fullDays,
-    best: bestStreak(periodRecords),
-    avg: closedDays.length
-      ? (
-          closedDays.reduce((n, d) => n + countDay(records, d), 0) /
-          closedDays.length
-        ).toFixed(1)
-      : "0",
-    bars: periodDays.map((day, i) => {
-      const n = countDay(records, day);
-      return {
-        cls:
-          "bar" +
-          (period === "week" ? " wk" : "") +
-          (pickedDay === day ? " sel" : ""),
-        future: day > today,
-        sel: pickedDay === day,
-        lv: day > today ? "lf" : day === today ? "lt" : "l" + n,
-        h: Math.max(4, Math.round((n / 5) * 112)),
-        lab:
-          period === "week"
-            ? new Date(day + "T12:00:00Z").toLocaleDateString("en-GB", {
-                weekday: "short",
-                timeZone: "UTC",
-              })
-            : i === 0 || (i + 1) % 7 === 1
-              ? String(i + 1)
-              : "",
-        label: day + ": " + n + " of 5 prayers",
-        pick: () => setSelectedDay(day),
-      };
-    }),
-    dayTitle: new Date(pickedDay + "T12:00:00").toLocaleDateString("en-GB", {
-      weekday: "short",
-      day: "numeric",
-      month: "short",
-    }),
-    daySub:
-      countDay(records, pickedDay) === 5
-        ? "All five prayed"
-        : countDay(records, pickedDay) + " of 5 prayed",
-    dayColor:
-      pickedDay === today
-        ? "#7CF2C6"
-        : countDay(records, pickedDay) === 5
-          ? "#F5B942"
-          : "#A7ADCF",
-    dayIcons: PRAYERS.map((p, i) => ({
-      icon: "#ico" + NAMES[i],
-      cls:
-        "pi " +
-        (records.some((r) => r.date === pickedDay && r.prayer === p)
-          ? "on"
-          : "off"),
-      label:
-        NAMES[i] +
-        (records.some((r) => r.date === pickedDay && r.prayer === p)
-          ? " prayed"
-          : " not logged"),
-      onKeyDown: (e: { key: string; preventDefault: () => void }) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          if (pickedDay <= today && (pickedDay !== today || times[p] <= now))
-            toggle(p, pickedDay);
-        }
-      },
-      toggle: () => {
-        if (pickedDay <= today && (pickedDay !== today || times[p] <= now))
-          toggle(p, pickedDay);
-      },
-    })),
-    year: Array.from({ length: 12 }, (_, i) => {
-      const d = new Date(
-          Number(today.slice(0, 4)),
-          Number(today.slice(5, 7)) - 12 + i,
-          1,
-        ),
-        key = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"),
-        length = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
-      return {
-        s: d.toLocaleDateString("en-US", { month: "short" }),
-        sel: period === "month" && key === selectedMonth,
-        cls:
-          "yrow" + (period === "month" && key === selectedMonth ? " sel" : ""),
-        label: d.toLocaleDateString("en-US", {
-          month: "long",
-          year: "numeric",
-        }),
-        // A month picked from the year opens in the month view.
-        pick: () => {
-          setPeriod("month");
-          setMonth(key);
-          setSelectedDay("");
-        },
-        cells: Array.from({ length: 31 }, (_, j) => {
-          const day = key + "-" + String(j + 1).padStart(2, "0");
-          return (
-            "cell " +
-            (j >= length
-              ? "ln"
-              : day > today
-                ? "lf"
-                : day === today
-                  ? "lt"
-                  : "l" + countDay(records, day))
-          );
-        }),
-      };
-    }),
-    badges: allBadges.slice(0, 9).map((b, i) => ({
-      name: b.name,
-      med: "#" + b.med,
-      glyph: "#" + b.glyph,
-      cls:
-        "bdg" +
-        (b.have >= b.need ? "" : " locked") +
-        (badgeId === b.id ? " sel" : ""),
-      selected: badgeId === b.id,
-      label:
-        b.name +
-        ", " +
-        (b.have >= b.need ? "earned" : b.have + " of " + b.need + " " + b.unit),
-      sub: b.have >= b.need ? "Earned" : b.have + "/" + b.need,
-      subColor: b.have >= b.need ? "#F5B942" : "#A7ADCF",
-      delay: 0.16 + i * 0.05 + "s",
-      pick: () => {
-        setBadgeId(b.id);
-        setBadgeFlip((n) => n + 1);
-      },
-    })),
-    sel: {
-      ...selectedBadge,
-      med: "#" + selectedBadge.med,
-      glyph: "#" + selectedBadge.glyph,
-      pct: milestonePct,
-      have: Math.min(selectedBadge.have, selectedBadge.need),
-      tag: isEarned
-        ? "UNLOCKED"
-        : milestoneLeft === 1 && selectedBadge.unit === "days"
-          ? "1 DAY TO GO — TOMORROW!"
-          : "NEXT UP · " +
-            milestoneLeft +
-            " " +
-            selectedBadge.unit.toUpperCase() +
-            " TO GO",
-      tagBg: isEarned ? "rgba(245,185,66,0.2)" : "rgba(124,242,198,0.16)",
-      tagFg: isEarned ? "#F5B942" : "#7CF2C6",
-    },
-    ringOff: (314.16 * (1 - milestonePct / 100)).toFixed(1),
-    celeCls: badgeFlip === 0 ? "" : badgeFlip % 2 ? "cele" : "cele2",
-    earnedCount: allBadges.slice(0, 9).filter((b) => b.have >= b.need).length,
-    totalCount: 9,
-    share: () =>
-      run(async () => {
-        const text = `My Saff journey: ${selectedBadge.name} — ${Math.min(selectedBadge.have, selectedBadge.need)} of ${selectedBadge.need} ${selectedBadge.unit}.`;
-        if (navigator.share)
-          await navigator
-            .share({
-              title: "Saff · " + selectedBadge.name,
-              text,
-            })
-            .catch((e: Error) => {
-              // Dismissing the share sheet is not an error.
-              if (e.name !== "AbortError") throw e;
-            });
-        else {
-          await navigator.clipboard.writeText(text);
-          notify("Milestone copied. Share your little moment.");
-        }
-      }),
-    goalMonth: now.toLocaleDateString("en-US", {
-      month: "long",
-      timeZone: settings.timezone,
-    }),
-    goalTotal: circleMonthTotal,
-    goalTarget: circle?.goal || 0,
-    goalPct: circle ? Math.min(100, (circleMonthTotal / circle.goal) * 100) : 0,
-    goalCaption: circle
-      ? circle.name +
-        " · " +
-        Math.max(0, circle.goal - circleMonthTotal) +
-        " prayers together to go"
-      : "Start a circle to grow together",
+  };
+  const page: PageProps = {
+    userId,
+    settings,
+    records,
+    circles,
+    today,
+    now,
+    times,
+    currentIndex,
+    go: navigate,
+    openSettings: () => open("settings"),
+    notify,
+    toggle: (prayer, day) => void toggle(prayer, day),
+    saving,
+    cheers,
   };
   if (!ready)
     return (
@@ -1843,26 +1331,36 @@ export default function Saff() {
           <WelcomeReference v={referenceValues} />
         ) : tab === "today" ? (
           <TodayReference v={referenceValues} />
-        ) : tab === "circles" && circleView === "detail" && circle ? (
-          <CircleReference v={referenceValues} />
+        ) : tab === "circles" && circleView === "member" && viewedMember ? (
+          <MemberPage
+            key={viewedMember.id}
+            {...page}
+            circle={circle}
+            member={viewedMember}
+            nudge={nudge}
+            back={() => showCircle("detail")}
+          />
+        ) : tab === "circles" && circleView !== "list" && circle ? (
+          <CirclePage
+            key={circle.id}
+            {...page}
+            circle={circle}
+            nudge={nudge}
+            back={() => showCircle("list")}
+            openMember={openMember}
+            invite={() => void invite()}
+            openCircleSettings={() => open("circle")}
+            editGoal={(goal) => {
+              open("goal");
+              if (goal) setFormValue(String(goal));
+            }}
+          />
         ) : tab === "circles" ? (
           <CirclesPage
-            circles={circles.map((c) => ({
-              id: c.id,
-              name: c.name,
-              admin: c.owner === userId,
-              members: c.members.length,
-              // Same counts as the circle screen's "kept together" summary.
-              kept: c.members.reduce(
-                (sum, m) => sum + countDay(m.records, m.localDate || today),
-                0,
-              ),
-              due: c.members.length * Math.max(0, currentIndex + 1),
-            }))}
+            {...page}
             openCircle={(id) => {
               setCircleId(id);
-              setCircleView("detail");
-              window.scrollTo({ top: 0 });
+              showCircle("detail");
             }}
             openSettings={(id) => {
               setCircleId(id);
@@ -1870,14 +1368,11 @@ export default function Saff() {
             }}
             create={() => open("create")}
             join={() => open("join")}
-            goToday={() => navigate("today")}
-            goInsights={() => navigate("insights")}
-            goMilestones={() => navigate("milestones")}
           />
         ) : tab === "insights" ? (
-          <InsightsReference v={referenceValues} />
+          <InsightsPage {...page} />
         ) : (
-          <MilestonesReference v={referenceValues} />
+          <MilestonesPage {...page} />
         )}
         {welcome && (
           <button
@@ -1932,28 +1427,37 @@ export default function Saff() {
         </div>
       )}
       <AnimatePresence>
-        {toast &&
-          (sheet ||
-            tab === "insights" ||
-            welcome ||
-            (tab === "circles" && !(circleView === "detail" && circle))) && (
-            <motion.div
-              className={"toast" + (sheet ? " over-sheet" : "")}
-              role="status"
-              // The always-present region below announces it.
-              aria-live="off"
-              initial={{ y: 20, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              exit={{ y: 10, opacity: 0 }}
-            >
-              <Art id="icoCoin" size={29} />
-              <span>{toast}</span>
-              <button onClick={() => setToast("")} aria-label="Dismiss">
-                <X size={16} />
-              </button>
-            </motion.div>
-          )}
+        {/* Today's template shows its own messages. */}
+        {toast && (sheet || tab !== "today" || welcome) && (
+          <motion.div
+            className={"toast" + (sheet ? " over-sheet" : "")}
+            role="status"
+            // The always-present region below announces it.
+            aria-live="off"
+            initial={{ y: 20, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            // Gone before the sheet under it is, so two never show at once.
+            exit={{ y: 10, opacity: 0, transition: { duration: 0.12 } }}
+          >
+            <Art id="icoCoin" size={29} />
+            <span>{toast}</span>
+            <button onClick={() => setToast("")} aria-label="Dismiss">
+              <X size={16} />
+            </button>
+          </motion.div>
+        )}
       </AnimatePresence>
+      {!welcome && (
+        <MilestoneCelebration
+          key={userId}
+          userId={userId}
+          records={records}
+          circles={circles}
+          today={today}
+          busy={!!sheet}
+          openMilestones={() => navigate("milestones")}
+        />
+      )}
       {/* Mounted before any message, so screen readers announce each one. */}
       <div className="sr-only" aria-live="polite" aria-atomic="true">
         {toast}
@@ -1961,6 +1465,7 @@ export default function Saff() {
       <AnimatePresence>
         {sheet && sheet !== "location" && (
           <Sheet
+            backStep={false}
             title={
               {
                 location: "Prayer times for",
@@ -1970,7 +1475,6 @@ export default function Saff() {
                 invite: "Invite to your circle",
                 goal: "A shared intention",
                 auth: "Welcome to Saff",
-                member: (viewedMember?.name || "Member") + "’s journey",
                 circle: circle?.name || "Circle",
                 onboarding: "Let’s set up your space",
                 delete: "Delete your account",
@@ -1981,14 +1485,7 @@ export default function Saff() {
                 qibla: "Qibla direction",
               }[sheet]
             }
-            close={() => {
-              if (sheet === "onboarding") setSkippedSetup(true);
-              if (sheet === "notify") return finishNotify();
-              if (sheet === "character") return finishCharacter();
-              if (sheet === "confirm")
-                return setSheet(confirming?.back ?? null);
-              setSheet(null);
-            }}
+            close={closeSheet}
           >
             {sheet === "circle" && circle && (
               <>
@@ -2128,62 +1625,6 @@ export default function Saff() {
                 >
                   Cancel
                 </button>
-              </>
-            )}
-            {sheet === "member" && viewedMember && (
-              <>
-                <p className="muted">
-                  Shared with your circle ·{" "}
-                  {viewedMember.records.length.toLocaleString()} prayers
-                  recorded
-                </p>
-                <label>
-                  Explore a day
-                  <input
-                    type="date"
-                    max={viewedMember.localDate || today}
-                    value={viewedDate}
-                    onChange={(e) => setMemberDay(e.target.value)}
-                  />
-                </label>
-                <div className="shared-prayers">
-                  {PRAYERS.map((p, i) => (
-                    <div key={p}>
-                      <Art id={"ico" + NAMES[i]} size={35} />
-                      <strong>{NAMES[i]}</strong>
-                      <span>
-                        {viewedMember.records.some(
-                          (r) => r.date === viewedDate && r.prayer === p,
-                        )
-                          ? "Prayed"
-                          : "Not recorded"}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-                <div className="section-title">
-                  <h3>Achievements</h3>
-                </div>
-                <div className="badges-grid">
-                  {badges(
-                    viewedMember.records,
-                    viewedMember.localDate || today,
-                    circles,
-                  ).map((b) => (
-                    <div
-                      key={b.id}
-                      className={
-                        "badge-card " + (b.have >= b.need ? "earned" : "locked")
-                      }
-                    >
-                      <Medal med={b.med} glyph={b.glyph} size={54} />
-                      <strong>{b.name}</strong>
-                      <small>
-                        {b.have >= b.need ? "Earned" : `${b.have} / ${b.need}`}
-                      </small>
-                    </div>
-                  ))}
-                </div>
               </>
             )}
             {sheet === "onboarding" && (

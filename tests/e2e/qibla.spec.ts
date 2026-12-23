@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
-import { mockSupabase } from "./supabase-fixture";
+import { fixDate, mockSupabase } from "./supabase-fixture";
 async function openToday(page: Page) {
-  await page.clock.setFixedTime(new Date("2026-09-29T11:50:00Z"));
+  await fixDate(page, new Date("2026-09-29T11:50:00Z"));
   await mockSupabase(page);
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Yusuf" })).toBeVisible();

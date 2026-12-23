@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { test, expect, type Page } from "@playwright/test";
-import { mockSupabase } from "./supabase-fixture";
+import { fixDate, mockSupabase } from "./supabase-fixture";
 import { sortRecords } from "../../src/lib/export";
 
 let state: Awaited<ReturnType<typeof mockSupabase>>;
@@ -11,7 +11,7 @@ async function openSettings(page: Page) {
   return sheet;
 }
 test.beforeEach(async ({ page }) => {
-  await page.clock.setFixedTime(new Date("2026-09-29T11:50:00Z"));
+  await fixDate(page, new Date("2026-09-29T11:50:00Z"));
   state = await mockSupabase(page);
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Yusuf" })).toBeVisible();

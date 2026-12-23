@@ -1,0 +1,780 @@
+/* The milestones page's own styles. Prefix: .mil- */
+.mil-page .circles-content {
+  gap: 36px;
+}
+.mil-page h2 {
+  font-size: 20px;
+  letter-spacing: -0.015em;
+}
+.mil-medal {
+  display: block;
+  flex: none;
+}
+/* Not reached yet: the same medal, still in shadow. */
+.mil-medal.waiting {
+  filter: brightness(0.62) saturate(0.7);
+}
+.mil-head h1 {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.mil-head p {
+  max-width: 34em;
+  margin-top: 6px;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+.mil-now {
+  display: grid;
+  gap: 28px;
+  align-content: start;
+  min-width: 0;
+}
+.mil-top {
+  display: grid;
+  gap: 40px;
+}
+
+/* The next step, with the days it is made of standing on one line. */
+.mil-next {
+  display: grid;
+  gap: 18px;
+  padding: 22px 20px 20px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 28px;
+  background:
+    radial-gradient(
+      circle at 88% 0%,
+      rgba(245, 185, 66, 0.22),
+      rgba(245, 185, 66, 0) 46%
+    ),
+    linear-gradient(165deg, #2f3580, #1d2358 48%, #161b42);
+}
+.mil-page .mil-next h2 {
+  font-family: Manrope, sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: #d4d7f2;
+}
+.mil-next-words {
+  margin-top: -12px;
+  font-family: Bricolage, Manrope, sans-serif;
+  font-size: 25px;
+  font-weight: 750;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.mil-next-goal {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  margin: 0 -8px;
+  padding: 4px 8px;
+  border-radius: 18px;
+  text-align: left;
+}
+.mil-next-goal:hover,
+.mil-near button:hover,
+.mil-waiting button:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+.mil-next-goal > span,
+.mil-near button > span,
+.mil-waiting button > span {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+.mil-next-goal small {
+  font-size: 13px;
+  font-weight: 600;
+  color: #c3c7ea;
+}
+.mil-next-goal strong {
+  font-size: 17px;
+  line-height: 1.25;
+}
+.mil-next-goal > svg:last-child,
+.mil-near button > svg:last-child,
+.mil-waiting button > svg:last-child {
+  flex: none;
+  color: var(--muted);
+}
+.mil-next .primary {
+  min-height: 52px;
+  border-radius: 17px;
+  font-size: 15px;
+}
+.mil-days {
+  display: flex;
+  gap: 22px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mil-days li {
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+}
+.mil-days li > span {
+  font-size: 13px;
+  font-weight: 700;
+  color: #c3c7ea;
+}
+.mil-days li.today > span {
+  color: var(--mint);
+}
+.mil-days.many {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 14px 4px;
+  max-width: 420px;
+}
+.mil-days.many li > span {
+  font-size: 12px;
+}
+.mil-bar {
+  display: grid;
+  gap: 9px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.mil-bar-track {
+  display: block;
+  height: 12px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.13);
+  overflow: hidden;
+}
+.mil-bar-track > span {
+  display: block;
+  height: 100%;
+  min-width: 6px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #ffe08a, #f5b942);
+}
+.mil-five {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  max-width: 340px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mil-five li {
+  display: grid;
+  justify-items: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: #c3c7ea;
+}
+.mil-five strong {
+  margin-top: 6px;
+  font-family: Bricolage, Manrope, sans-serif;
+  font-size: 17px;
+  color: var(--cream);
+}
+.mil-five li.full strong {
+  color: var(--gold);
+}
+.mil-five-pillar {
+  position: relative;
+  display: block;
+  width: 26px;
+  height: 84px;
+  border-radius: 13px 13px 4px 4px;
+  background: rgba(255, 255, 255, 0.13);
+  overflow: hidden;
+}
+/* The same shape as the mark: tallest in the middle. */
+.mil-five li:nth-child(1),
+.mil-five li:nth-child(5) {
+  padding-top: 24px;
+}
+.mil-five li:nth-child(1) .mil-five-pillar,
+.mil-five li:nth-child(5) .mil-five-pillar {
+  height: 60px;
+}
+.mil-five li:nth-child(2),
+.mil-five li:nth-child(4) {
+  padding-top: 12px;
+}
+.mil-five li:nth-child(2) .mil-five-pillar,
+.mil-five li:nth-child(4) .mil-five-pillar {
+  height: 72px;
+}
+.mil-five-pillar > span {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background: linear-gradient(#ffe08a, #f5b942);
+}
+
+.mil-near ul,
+.mil-waiting ul {
+  display: grid;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.mil-near li + li,
+.mil-waiting li + li {
+  border-top: 1px solid var(--line);
+}
+.mil-near button,
+.mil-waiting button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 72px;
+  padding: 10px 0;
+  border-radius: 14px;
+  text-align: left;
+}
+.mil-near strong,
+.mil-waiting strong {
+  font-size: 15px;
+  line-height: 1.3;
+}
+.mil-near small,
+.mil-waiting small {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.mil-shelf {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px 10px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.mil-shelf button {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 3px;
+  width: 100%;
+  height: 100%;
+  border-radius: 18px;
+  text-align: center;
+}
+.mil-shelf strong {
+  margin-top: 5px;
+  font-size: 14px;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+.mil-shelf span {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.mil-shelf em {
+  display: inline-block;
+  padding: 1px 9px;
+  border-radius: 9px;
+  background: rgba(124, 242, 198, 0.16);
+  font-style: normal;
+  font-weight: 700;
+  color: var(--mint);
+}
+@media (max-width: 1023px) {
+  .mil-shelf.short li:nth-child(n + 7) {
+    display: none;
+  }
+}
+.mil-quiet {
+  display: block;
+  min-height: 48px;
+  margin: 8px auto 0;
+  padding: 0 20px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--gold);
+}
+
+.mil-paths > p {
+  margin-top: 4px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.mil-paths > div {
+  display: grid;
+  gap: 38px;
+  margin-top: 24px;
+}
+.mil-path h3 {
+  font-size: 17px;
+  letter-spacing: -0.01em;
+}
+.mil-path > p {
+  margin: 2px 0 14px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.mil-path .mil-five {
+  margin-bottom: 18px;
+}
+.mil-pillars {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(50px, 1fr));
+  gap: 12px 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mil-pillars button {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  width: 100%;
+  border-radius: 12px;
+}
+.mil-pillar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 62px;
+  border: 1.5px solid rgba(167, 173, 207, 0.22);
+  border-radius: 23px 23px 7px 7px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--muted);
+  overflow: hidden;
+  isolation: isolate;
+}
+.mil-pillar b {
+  margin-top: 8px;
+  font-family: Bricolage, Manrope, sans-serif;
+  font-size: 16px;
+  font-weight: 750;
+}
+.mil-pillar b.long {
+  font-size: 13px;
+  letter-spacing: -0.02em;
+}
+.mil-pillar svg {
+  margin-top: 4px;
+}
+.mil-pillar-fill {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: -1;
+}
+.reached .mil-pillar {
+  border-color: #ffdc87;
+  color: #2f230a;
+}
+.reached .mil-pillar-fill {
+  background: linear-gradient(#ffe39a, #f5b942);
+}
+.next .mil-pillar {
+  border-color: var(--gold);
+  background: rgba(245, 185, 66, 0.08);
+  color: var(--cream);
+}
+.next .mil-pillar-fill {
+  background: linear-gradient(rgba(245, 185, 66, 0.5), rgba(245, 185, 66, 0.3));
+}
+.mil-pillars button:hover .mil-pillar,
+.mil-list button:hover .mil-pillar {
+  border-color: #ffe9ae;
+}
+.mil-pillar-note {
+  min-height: 17px;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.next .mil-pillar-note {
+  color: var(--cream);
+}
+.mil-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mil-list button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 52px;
+  text-align: left;
+}
+.mil-list .mil-pillar {
+  width: 28px;
+  height: 38px;
+  border-radius: 14px 14px 5px 5px;
+}
+.mil-list-name {
+  display: grid;
+  flex: 1;
+  gap: 1px;
+  min-width: 0;
+}
+.mil-list-name strong {
+  font-size: 15px;
+}
+.mil-list-name small {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.mil-list li:has(small) button {
+  padding: 7px 0;
+}
+.mil-list-when {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* One milestone, in a sheet. */
+.mil-sheet {
+  display: grid;
+  gap: 16px;
+}
+.mil-sheet-medal {
+  display: grid;
+  justify-items: center;
+  padding: 6px 0 2px;
+}
+.mil-sheet-medal.earned {
+  background: radial-gradient(
+    circle closest-side,
+    rgba(245, 185, 66, 0.34),
+    rgba(245, 185, 66, 0)
+  );
+}
+.mil-sheet-desc {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.45;
+  text-align: center;
+  text-wrap: balance;
+}
+.mil-sheet-when {
+  font-size: 15px;
+  line-height: 1.5;
+  text-align: center;
+  color: #c9cdea;
+}
+.mil-sheet .mil-days:not(.many) {
+  justify-content: center;
+}
+.mil-sheet .mil-five,
+.mil-sheet .mil-days.many {
+  width: 100%;
+  margin: 0 auto;
+}
+.mil-sheet-next h3 {
+  font-family: Manrope, sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--muted);
+}
+.mil-sheet-next p {
+  margin-top: 2px;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+.mil-sheet-path {
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.mil-sheet .primary,
+.mil-sheet .secondary {
+  min-height: 52px;
+  margin-top: 0;
+  border-radius: 17px;
+  font-size: 15px;
+}
+.mil-sheet .mil-quiet {
+  margin: -4px auto 0;
+}
+.mil-share-picture {
+  display: grid;
+  place-items: center;
+  justify-self: center;
+  width: min(100%, 300px, 40dvh);
+  aspect-ratio: 4 / 5;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.05);
+  overflow: hidden;
+}
+.mil-share-picture img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.mil-share-picture p {
+  padding: 20px;
+  font-size: 15px;
+  text-align: center;
+}
+.mil-share-actions {
+  display: grid;
+  gap: 10px;
+}
+.mil-share-said {
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+  color: var(--mint);
+}
+.mil-share-said:empty {
+  display: none;
+}
+
+/* The moment one is reached: beside what the person is doing, never over it. */
+.mil-moment {
+  position: fixed;
+  right: 12px;
+  left: 12px;
+  z-index: 60;
+  display: grid;
+  justify-items: center;
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 14px 20px 16px;
+  border: 1px solid rgba(255, 220, 135, 0.34);
+  border-radius: 28px;
+  background:
+    radial-gradient(
+      circle at 50% 26%,
+      rgba(245, 185, 66, 0.34),
+      rgba(245, 185, 66, 0) 58%
+    ),
+    linear-gradient(#2b3177, #181d4a 62%, #141940);
+  box-shadow: 0 24px 70px rgba(3, 5, 22, 0.7);
+  text-align: center;
+  overflow: hidden;
+}
+.mil-moment.top {
+  top: calc(12px + env(safe-area-inset-top));
+}
+.mil-moment.bottom {
+  bottom: calc(160px + env(safe-area-inset-bottom));
+}
+.mil-moment-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 190px;
+  height: 128px;
+}
+.mil-moment-medal {
+  position: relative;
+}
+.mil-moment-pillars {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  mask-image: linear-gradient(#000 20%, transparent);
+}
+.mil-moment-pillars > span {
+  width: 30px;
+  border-radius: 15px 15px 0 0;
+  background: rgba(255, 220, 135, 0.42);
+  transform-origin: bottom;
+}
+.mil-moment h2 {
+  margin-top: 6px;
+  font-size: 25px;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+.mil-moment p {
+  margin-top: 5px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: #d4d7f2;
+  text-wrap: balance;
+}
+.mil-moment .mil-moment-more {
+  font-size: 14px;
+  color: var(--gold);
+}
+.mil-moment-actions {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  margin-top: 14px;
+}
+.mil-moment-actions .primary {
+  flex: 1.3;
+  min-height: 48px;
+  border-radius: 16px;
+  font-size: 15px;
+}
+.mil-moment-actions .mil-quiet {
+  flex: 1;
+  margin: 0;
+  padding: 0 8px;
+  border-radius: 16px;
+}
+
+/* On a short phone the card lies flat, so the prayers stay in reach. */
+@media (max-height: 820px) and (max-width: 1023px) {
+  .mil-moment {
+    grid-template-columns: 76px minmax(0, 1fr);
+    justify-items: start;
+    column-gap: 14px;
+    padding: 10px 14px;
+    border-radius: 24px;
+    text-align: left;
+  }
+  .mil-moment-art {
+    grid-row: 1 / span 3;
+    align-self: center;
+    width: 76px;
+    height: 76px;
+  }
+  .mil-moment-pillars > span {
+    width: 12px;
+    border-radius: 6px 6px 0 0;
+  }
+  .mil-moment-medal svg {
+    width: 72px;
+    height: 72px;
+  }
+  .mil-moment h2 {
+    margin-top: 0;
+    font-size: 19px;
+  }
+  .mil-moment p {
+    margin-top: 2px;
+    font-size: 14px;
+    line-height: 1.35;
+  }
+  .mil-moment-actions {
+    grid-column: 1 / -1;
+    margin-top: 8px;
+  }
+  .mil-moment-actions .primary,
+  .mil-moment-actions .mil-quiet {
+    min-height: 44px;
+  }
+}
+@media (max-width: 359px) {
+  .mil-next {
+    padding: 20px 16px 16px;
+  }
+  .mil-next-words {
+    font-size: 22px;
+  }
+  .mil-days {
+    gap: 16px;
+  }
+  .mil-shelf {
+    gap: 20px 6px;
+  }
+  .mil-shelf strong {
+    font-size: 13px;
+  }
+}
+@media (min-width: 560px) and (max-width: 1023px) {
+  .mil-shelf {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1024px) {
+  .mil-moment.top,
+  .mil-moment.bottom {
+    top: 24px;
+    right: 40px;
+    bottom: auto;
+    left: auto;
+    width: 400px;
+  }
+  .mil-moment.left {
+    right: auto;
+    left: 278px;
+  }
+  .mil-page .circles-content {
+    gap: 52px;
+  }
+  .mil-head h1 {
+    font-size: 32px;
+  }
+  .mil-head p {
+    font-size: 20px;
+  }
+  .mil-top {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    gap: 56px;
+  }
+  .mil-next {
+    gap: 22px;
+    padding: 30px;
+  }
+  .mil-next-words {
+    font-size: 32px;
+  }
+  .mil-next .primary {
+    justify-self: start;
+    width: auto;
+    padding: 0 26px;
+  }
+  .mil-shelf {
+    gap: 30px 12px;
+  }
+  .mil-quiet.phone {
+    display: none;
+  }
+  /* Two columns that fill by themselves: the paths differ in height. */
+  .mil-paths > div {
+    display: block;
+    columns: 2;
+    column-gap: 56px;
+  }
+  .mil-path {
+    break-inside: avoid;
+    padding-bottom: 44px;
+  }
+  .mil-pillars {
+    grid-template-columns: repeat(auto-fill, 50px);
+  }
+  .mil-waiting ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 56px;
+  }
+  .mil-waiting li:nth-child(2) {
+    border-top: 0;
+  }
+}

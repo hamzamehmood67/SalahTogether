@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { mockSupabase } from "./supabase-fixture";
+import { fixDate, mockSupabase } from "./supabase-fixture";
 const NOW = new Date("2026-09-29T11:50:00Z");
 test.describe("a new account in New York", () => {
   test.use({ timezoneId: "America/New_York" });
@@ -7,7 +7,7 @@ test.describe("a new account in New York", () => {
     page,
   }) => {
     const state = await mockSupabase(page, { populated: false });
-    await page.clock.setFixedTime(NOW);
+    await fixDate(page, NOW);
     await page.goto("/");
     const setup = page.getByRole("dialog", { name: "Let’s set up your space" });
     await expect(
@@ -44,7 +44,7 @@ test.describe("GPS in London", () => {
   });
   test("applies the method recommended for the UK", async ({ page }) => {
     const state = await mockSupabase(page);
-    await page.clock.setFixedTime(NOW);
+    await fixDate(page, NOW);
     await page.goto("/");
     await page
       .getByRole("button", { name: /Prayer times location: Lahore, PK/ })
@@ -76,7 +76,7 @@ test.describe("GPS in London", () => {
   });
   test("setup can use GPS too", async ({ page }) => {
     const state = await mockSupabase(page, { populated: false });
-    await page.clock.setFixedTime(NOW);
+    await fixDate(page, NOW);
     await page.goto("/");
     const setup = page.getByRole("dialog", { name: "Let’s set up your space" });
     await setup.getByLabel("Your name").fill("Amina");
@@ -100,7 +100,7 @@ test.describe("travelling to New York", () => {
     page,
   }) => {
     const state = await mockSupabase(page);
-    await page.clock.setFixedTime(NOW);
+    await fixDate(page, NOW);
     await page.goto("/");
     const offer = page.getByRole("region", { name: "Update prayer location" });
     await expect(offer).toContainText(
@@ -121,7 +121,7 @@ test.describe("travelling to New York", () => {
   });
   test("Not now rests the offer for the visit", async ({ page }) => {
     const state = await mockSupabase(page);
-    await page.clock.setFixedTime(NOW);
+    await fixDate(page, NOW);
     await page.goto("/");
     const offer = page.getByRole("region", { name: "Update prayer location" });
     await offer.getByRole("button", { name: "Not now" }).click();
@@ -134,7 +134,7 @@ test.describe("travelling to New York", () => {
 });
 test("Settings finds any city and shows readable methods", async ({ page }) => {
   const state = await mockSupabase(page);
-  await page.clock.setFixedTime(NOW);
+  await fixDate(page, NOW);
   await page.goto("/");
   await page.getByRole("button", { name: "Your account and settings" }).click();
   const sheet = page.getByRole("dialog", { name: "Your space" });

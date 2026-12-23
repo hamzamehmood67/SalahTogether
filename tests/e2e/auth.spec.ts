@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { mockSupabase } from "./supabase-fixture";
+import { fixDate, mockSupabase, reload } from "./supabase-fixture";
 import { E2E_ORIGIN } from "./origin";
 
 test("old demo data is discarded and visitors must sign in", async ({
@@ -38,7 +38,7 @@ test("new account starts empty, persists its first prayer, and clears on sign-ou
   page,
 }) => {
   const state = await mockSupabase(page, { populated: false });
-  await page.clock.setFixedTime(new Date("2026-09-29T11:50:00Z"));
+  await fixDate(page, new Date("2026-09-29T11:50:00Z"));
   await page.goto("/");
   const setup = page.getByRole("dialog", { name: "Let’s set up your space" });
   await expect(setup).toBeVisible();
@@ -90,7 +90,7 @@ test("new account starts empty, persists its first prayer, and clears on sign-ou
   await expect(
     page.getByRole("status").filter({ hasText: "recorded" }),
   ).toBeVisible();
-  await page.reload();
+  await reload(page);
   await expect(
     page.getByRole("button", {
       name: "Fajr, recorded, tap to undo",
@@ -102,7 +102,7 @@ test("new account starts empty, persists its first prayer, and clears on sign-ou
   await page.getByRole("button", { name: "Calculation settings" }).click();
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page.locator(".reference-welcome")).toBeVisible();
-  await page.reload();
+  await reload(page);
   await expect(page.locator(".reference-welcome")).toBeVisible();
   await expect(page.locator(".reference-today")).toHaveCount(0);
 });
@@ -302,7 +302,7 @@ test("the notification offer turns reminders on", async ({ page }) => {
   await expect(page.getByRole("status")).toContainText("Reminders are on");
   expect(state.pushRegistered).toBe(true);
   expect(state.settings).toMatchObject({ reminders: true, nudges: true });
-  await page.reload();
+  await reload(page);
   await expect(page.getByRole("heading", { name: "Yusuf" })).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
@@ -316,7 +316,7 @@ test("a declined permission rests for this visit", async ({ page }) => {
   await expect(prompt).toHaveCount(0);
   await expect(page.getByRole("status")).toContainText("not enabled");
   expect(state.settings).toMatchObject({ reminders: false, nudges: false });
-  await page.reload();
+  await reload(page);
   await expect(page.getByRole("heading", { name: "Yusuf" })).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
@@ -331,7 +331,7 @@ test("Not now lasts one visit and the offer returns on the next", async ({
   const prompt = page.getByRole("dialog", { name: "Never miss a prayer" });
   await prompt.getByRole("button", { name: "Not now" }).click();
   await expect(prompt).toHaveCount(0);
-  await page.reload();
+  await reload(page);
   await expect(page.getByRole("heading", { name: "Yusuf" })).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   // A new visit (a fresh tab) offers it again until notifications are on.
@@ -389,7 +389,7 @@ test("an iPhone browser tab is asked to add Saff to the Home Screen", async ({
       "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1",
   });
   const page = await context.newPage();
-  await page.clock.setFixedTime(new Date("2026-09-29T11:50:00Z"));
+  await fixDate(page, new Date("2026-09-29T11:50:00Z"));
   // Safari tabs have no Web Push; only the Home Screen app does.
   await page.addInitScript(() => {
     delete (window as { PushManager?: unknown }).PushManager;
@@ -450,7 +450,7 @@ test("accounts without a character are asked once and their circle sees it", asy
     /avatars\/female\.svg/,
   );
   await expect(page.locator(".reference-today .av").first()).toHaveText("");
-  await page.reload();
+  await reload(page);
   await expect(page.getByRole("heading", { name: "Yusuf" })).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
@@ -468,7 +468,7 @@ test("Not now keeps the neutral character without asking again", async ({
     "style",
     /avatars\/neutral\.svg/,
   );
-  await page.reload();
+  await reload(page);
   await expect(page.getByRole("heading", { name: "Yusuf" })).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });

@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { mockSupabase } from "./supabase-fixture";
+import { fixDate, mockSupabase } from "./supabase-fixture";
 
 test("terms and privacy name Aixel Tech and always show a contact", async ({
   page,
@@ -53,7 +53,7 @@ test("the sign-in sheet and Settings link both terms and privacy", async ({
 test("Settings shows the Aixel Tech line with privacy and terms", async ({
   page,
 }) => {
-  await page.clock.setFixedTime(new Date("2026-09-29T11:50:00Z"));
+  await fixDate(page, new Date("2026-09-29T11:50:00Z"));
   await mockSupabase(page);
   await page.goto("/");
   await page.getByRole("button", { name: "Your account and settings" }).click();

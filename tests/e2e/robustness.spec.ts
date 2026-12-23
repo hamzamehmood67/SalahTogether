@@ -1,8 +1,8 @@
 import { test, expect } from "@playwright/test";
-import { mockSupabase } from "./supabase-fixture";
+import { fixDate, mockSupabase } from "./supabase-fixture";
 let state: Awaited<ReturnType<typeof mockSupabase>>;
 test.beforeEach(async ({ page }) => {
-  await page.clock.setFixedTime(new Date("2026-09-29T11:50:00Z"));
+  await fixDate(page, new Date("2026-09-29T11:50:00Z"));
   state = await mockSupabase(page);
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Yusuf" })).toBeVisible();
