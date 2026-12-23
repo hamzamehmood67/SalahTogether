@@ -12,7 +12,7 @@ import {
   type Clock,
   type Person,
 } from "@/lib/circle-stats";
-import { dayCount, formatDay, prayedOn } from "@/lib/history";
+import { formatDay, prayedOn } from "@/lib/history";
 import { CheerButton } from "../cheers";
 import { pillarStates, SaffMark } from "../history/saff-mark";
 import type { CirclePageProps } from "../pages";
@@ -37,7 +37,7 @@ export function PeopleList({
         {inView(clock).lastNight ? "Everyone yesterday" : "Everyone today"}
       </h2>
       <p className="cir-hint">Choose a person to see their days.</p>
-      <ul>
+      <ul data-cheers={cheers.available}>
         {shown.map((person) => {
           const { member, you } = person,
             day = dayOf(person, clock),
@@ -76,14 +76,9 @@ export function PeopleList({
                 />
                 <ChevronRight size={18} aria-hidden="true" />
               </button>
-              {!you && cheers.available && dayCount(person.index, day) > 0 && (
-                <div className="cir-person-cheer">
-                  <CheerButton
-                    member={member}
-                    cheers={cheers}
-                    notify={notify}
-                  />
-                </div>
+              {/* A kind word suits any day, so it does not wait for a prayer. */}
+              {!you && (
+                <CheerButton member={member} cheers={cheers} notify={notify} />
               )}
             </li>
           );

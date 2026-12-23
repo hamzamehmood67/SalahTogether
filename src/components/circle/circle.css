@@ -451,11 +451,23 @@
 .cir-person > svg:last-child {
   color: var(--muted);
 }
-.cir-person-cheer {
-  padding: 0 0 12px 57px;
+/* The kind word has its own place, so everyone's marks stay in one column. */
+.cir-people [data-cheers="true"] li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 12px;
 }
-.cir-person-cheer:empty {
-  display: none;
+@media (max-width: 359px) {
+  .cir-people [data-cheers="true"] li {
+    gap: 6px;
+  }
+  .cir-people [data-cheers="true"] .cir-person {
+    gap: 10px;
+  }
+  .cir-people [data-cheers="true"] .cir-person > svg:last-child {
+    display: none;
+  }
 }
 .cir-people > .cir-button {
   width: 100%;
@@ -910,16 +922,17 @@
   }
   .cir-card:only-child .cir-card-open {
     grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    grid-template-rows: 1fr auto 1fr;
     column-gap: 48px;
-    align-content: center;
     padding: 34px 72px 30px 32px;
   }
   .cir-card:only-child .cir-card-open > strong {
+    align-self: end;
     padding: 0;
     font-size: 26px;
   }
   .cir-card:only-child .cir-mini {
-    grid-area: 1 / 2 / span 5;
+    grid-area: 1 / 2 / span 3;
     justify-self: center;
     gap: 12px;
     margin: 0;
