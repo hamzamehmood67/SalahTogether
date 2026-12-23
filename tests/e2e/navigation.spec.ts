@@ -173,15 +173,16 @@ test("a sheet closed with back leaves the page where it was", async ({
   const fajr = page.getByRole("button", { name: "Fajr, mark as prayed" });
   await expect(fajr).toBeVisible();
   await page.evaluate(() => window.scrollTo(0, 120));
-  await fajr.click();
+  // Not click(): Playwright scrolls the page itself while the row animates in.
+  await fajr.dispatchEvent("click");
   const check = page.getByRole("dialog", { name: "A gentle check" });
   await expect(check).toBeVisible();
-  const top = await page.evaluate(() => window.scrollY);
-  expect(top).toBeGreaterThan(0);
+  const top = () => page.evaluate(() => window.scrollY);
+  expect(await top()).toBe(120);
   await page.goBack();
   await expect(check).toHaveCount(0);
   await depth(page).toBe(0);
-  expect(await page.evaluate(() => window.scrollY)).toBe(top);
+  expect(await top()).toBe(120);
   await expect(fajr).toHaveAttribute("aria-pressed", "false");
 });
 
