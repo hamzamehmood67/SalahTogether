@@ -5,6 +5,12 @@ import "./globals.css";
 import "@/components/reference/fonts.css";
 import "@/components/reference/original.css";
 import "@/components/reference/responsive.css";
+import "@/components/history/history.css";
+import "@/components/insights/insights.css";
+import "@/components/circle/circle.css";
+import "@/components/member/member.css";
+import "@/components/milestones/milestones.css";
+import "@/components/cheers.css";
 const description =
   "Five prayers. One row. Track your salah and grow together with the people you love.";
 export const metadata: Metadata = {

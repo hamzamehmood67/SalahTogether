@@ -53,8 +53,8 @@ import {
   Gender,
   DEFAULT_SETTINGS,
   Place,
-  RecordItem,
   Prayer,
+  type Member,
   dateKey,
   shiftDate,
   weekStart,
@@ -100,135 +100,23 @@ import {
   recordsCsv,
 } from "@/lib/export";
 import TodayReference from "./reference/today";
-import CircleReference from "./reference/circle";
-import CirclesPage from "./circles-page";
-import InsightsReference from "./reference/insights";
-import MilestonesReference from "./reference/milestones";
+import CirclesPage from "./circle/circles-page";
+import CirclePage from "./circle/circle-page";
+import MemberPage from "./member/member-page";
+import InsightsPage from "./insights/insights-page";
+import MilestonesPage from "./milestones/milestones-page";
+import { MilestoneCelebration } from "./milestones/celebration";
 import WelcomeReference from "./reference/welcome";
 import type { ReferenceValues } from "./reference/types";
-type Tab = "today" | "circles" | "insights" | "milestones";
+import type { NudgeControls, PageProps, Tab } from "./pages";
+import { Art, characterArt, characterBackground, Sheet } from "./ui";
+import { useCheers } from "@/lib/use-cheers";
 const TABS = [
   { id: "today", label: "Today", icon: Sunrise },
   { id: "circles", label: "Circles", icon: Users },
   { id: "insights", label: "Insights", icon: ChartNoAxesColumnIncreasing },
   { id: "milestones", label: "Milestones", icon: Award },
 ] as const;
-export function Art({
-  id,
-  size = 48,
-  className = "",
-}: {
-  id: string;
-  size?: number;
-  className?: string;
-}) {
-  return (
-    <svg
-      className={"art " + className}
-      width={size}
-      height={size}
-      viewBox="0 0 64 64"
-      aria-hidden="true"
-    >
-      <use href={"/saff-symbols.svg#" + id} />
-    </svg>
-  );
-}
-function Medal({
-  med,
-  glyph,
-  size = 64,
-}: {
-  med: string;
-  glyph: string;
-  size?: number;
-}) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
-      <use href={"/saff-symbols.svg#" + med} />
-      <use
-        href={"/saff-symbols.svg#" + glyph}
-        x="19"
-        y="14"
-        width="26"
-        height="26"
-      />
-    </svg>
-  );
-}
-function Sheet({
-  title,
-  close,
-  children,
-}: {
-  title: string;
-  close: () => void;
-  children: React.ReactNode;
-}) {
-  const ref = useRef<HTMLDivElement>(null);
-  const closeRef = useRef(close);
-  closeRef.current = close;
-  useEffect(() => {
-    const previous = document.activeElement as HTMLElement;
-    const body = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    ref.current?.focus();
-    const handle = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeRef.current();
-      if (e.key === "Tab") {
-        const els = ref.current?.querySelectorAll<HTMLElement>(
-          'button,input,select,a[href],[tabindex="0"]',
-        );
-        if (!els?.length) return;
-        const first = els[0],
-          last = els[els.length - 1];
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault();
-          last.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault();
-          first.focus();
-        }
-      }
-    };
-    document.addEventListener("keydown", handle);
-    return () => {
-      document.body.style.overflow = body;
-      document.removeEventListener("keydown", handle);
-      previous?.focus();
-    };
-  }, []);
-  return (
-    <motion.div
-      className="overlay"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      onClick={close}
-    >
-      <motion.div
-        ref={ref}
-        tabIndex={-1}
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        className="sheet"
-        initial={{ y: 50 }}
-        animate={{ y: 0 }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="sheet-handle" />
-        <header>
-          <h2>{title}</h2>
-          <button className="icon-button" onClick={close} aria-label="Close">
-            <X size={20} />
-          </button>
-        </header>
-        {children}
-      </motion.div>
-    </motion.div>
-  );
-}
 // Shown in turn on the honesty check for a prayer marked after its time.
 const HONESTY_REMINDERS = [
   {
@@ -350,13 +238,6 @@ function postponeTravel(user: string, zone: string) {
   }
 }
 // Each person's character; a sleepy crescent stands in until they choose.
-function characterArt(gender?: Gender | null) {
-  return "/avatars/" + (gender || "neutral") + ".svg";
-}
-// The reference screens' avatar circles take the character over the member's color.
-function characterBackground(gender: Gender | null | undefined, color: string) {
-  return "url(" + characterArt(gender) + ") center / cover no-repeat, " + color;
-}
 function CharacterChoice({
   value,
   choose,
@@ -494,6 +375,7 @@ export default function Saff() {
   );
   const [installHelp, setInstallHelp] = useState(false);
   const { settings, records, circles, ready, welcome, userId } = app;
+  const cheers = useCheers(welcome ? null : userId);
   const [tab, setTab] = useState<Tab>("today"),
     [sheet, setSheet] = useState<
       | null
@@ -504,7 +386,6 @@ export default function Saff() {
       | "invite"
       | "goal"
       | "auth"
-      | "member"
       | "circle"
       | "onboarding"
       | "delete"
@@ -529,7 +410,6 @@ export default function Saff() {
     [month, setMonth] = useState(""),
     [selectedDay, setSelectedDay] = useState(""),
     [memberId, setMemberId] = useState(""),
-    [memberDay, setMemberDay] = useState(""),
     [email, setEmail] = useState(""),
     [formValue, setFormValue] = useState(""),
     [draft, setDraft] = useState<Settings>(settings),
@@ -545,8 +425,11 @@ export default function Saff() {
     [intent, setIntent] = useState<"create" | "join" | null>(null),
     // Shown while the member-invite switch is saving; null shows the saved value.
     [invitesSaving, setInvitesSaving] = useState<boolean | null>(null),
-    // The Circles tab lists every circle; "detail" shows the selected one.
-    [circleView, setCircleView] = useState<"list" | "detail">("list"),
+    // The Circles tab lists every circle; "detail" shows the selected one, and
+    // "member" one member's history in it.
+    [circleView, setCircleView] = useState<"list" | "detail" | "member">(
+      "list",
+    ),
     // Each visit: check whether to offer notifications before other prompts.
     [notifyStep, setNotifyStep] = useState<"checking" | "offer" | "done">(
       "checking",
@@ -1137,7 +1020,6 @@ export default function Saff() {
   }
   const currentName = NAMES[Math.max(0, currentIndex)];
   const viewedMember = circle?.members.find((m) => m.id === memberId);
-  const viewedDate = memberDay || viewedMember?.localDate || today;
   const avatarColors = [
     ["#F5B942", "#1A1400"],
     ["#FF9DBB", "#3A0F1F"],
@@ -1178,6 +1060,31 @@ export default function Saff() {
     "-" +
     String(firstYearMonth.getMonth() + 1).padStart(2, "0");
   const firstWeek = weekStart(firstYearKey + "-01");
+  const nudgeKey = (m: Member) => m.id + (m.localDate || today) + activePrayer;
+  const nudge: NudgeControls = {
+    allowed: (m) =>
+      m.id !== userId &&
+      !!m.nudges &&
+      currentIndex >= 0 &&
+      !m.records.some(
+        (r) => r.date === (m.localDate || today) && r.prayer === activePrayer,
+      ),
+    sent: (m) => !!nudged[nudgeKey(m)],
+    send: (m) =>
+      run(async () => {
+        await app.nudge(m.id, activePrayer);
+        setNudged((v) => ({ ...v, [nudgeKey(m)]: true }));
+        notify("Gentle reminder queued for " + m.name);
+      }),
+  };
+  function showCircle(view: typeof circleView) {
+    setCircleView(view);
+    window.scrollTo({ top: 0 });
+  }
+  function openMember(id: string) {
+    setMemberId(id);
+    showCircle("member");
+  }
   const referenceValues: ReferenceValues = {
     name: settings.name,
     me: characterBackground(settings.gender, "#F5B942"),
@@ -1458,22 +1365,15 @@ export default function Saff() {
               ? " prayed"
               : " not logged"),
         ).join(", "),
-        canNudge: m.id !== userId && m.nudges && !recorded && currentIndex >= 0,
+        canNudge: nudge.allowed(m),
         prayedNow: recorded,
-        nudged: !!nudged[m.id + day + activePrayer],
-        nudgeCls: "nudge" + (nudged[m.id + day + activePrayer] ? " sent" : ""),
-        nudgeText: nudged[m.id + day + activePrayer] ? "Nudged" : "Nudge",
+        nudged: nudge.sent(m),
+        nudgeCls: "nudge" + (nudge.sent(m) ? " sent" : ""),
+        nudgeText: nudge.sent(m) ? "Nudged" : "Nudge",
         nudgeLabel: "Send " + m.name + " a gentle reminder for " + currentName,
-        onNudge: () =>
-          run(async () => {
-            await app.nudge(m.id, activePrayer);
-            setNudged((v) => ({ ...v, [m.id + day + activePrayer]: true }));
-            notify("Gentle reminder queued for " + m.name);
-          }),
+        onNudge: () => nudge.send(m),
         inspect: () => {
-          setMemberId(m.id);
-          setMemberDay(day);
-          setSheet("member");
+          openMember(m.id);
         },
       };
     }),
@@ -1717,6 +1617,24 @@ export default function Saff() {
         " prayers together to go"
       : "Start a circle to grow together",
   };
+  const page: PageProps = {
+    userId,
+    settings,
+    records,
+    circles,
+    today,
+    now,
+    times,
+    currentIndex,
+    go: navigate,
+    openSettings: () => open("settings"),
+    notify,
+    toggle: (prayer, day) => void toggle(prayer, day),
+    saving,
+    cheers,
+    // The controller shows messages on these pages, so the template must not.
+    legacy: { ...referenceValues, toast: null },
+  };
   if (!ready)
     return (
       <div className="loading">
@@ -1843,26 +1761,33 @@ export default function Saff() {
           <WelcomeReference v={referenceValues} />
         ) : tab === "today" ? (
           <TodayReference v={referenceValues} />
-        ) : tab === "circles" && circleView === "detail" && circle ? (
-          <CircleReference v={referenceValues} />
+        ) : tab === "circles" && circleView === "member" && viewedMember ? (
+          <MemberPage
+            key={viewedMember.id}
+            {...page}
+            circle={circle}
+            member={viewedMember}
+            nudge={nudge}
+            back={() => showCircle("detail")}
+          />
+        ) : tab === "circles" && circleView !== "list" && circle ? (
+          <CirclePage
+            key={circle.id}
+            {...page}
+            circle={circle}
+            nudge={nudge}
+            back={() => showCircle("list")}
+            openMember={openMember}
+            invite={() => void invite()}
+            openCircleSettings={() => open("circle")}
+            editGoal={() => open("goal")}
+          />
         ) : tab === "circles" ? (
           <CirclesPage
-            circles={circles.map((c) => ({
-              id: c.id,
-              name: c.name,
-              admin: c.owner === userId,
-              members: c.members.length,
-              // Same counts as the circle screen's "kept together" summary.
-              kept: c.members.reduce(
-                (sum, m) => sum + countDay(m.records, m.localDate || today),
-                0,
-              ),
-              due: c.members.length * Math.max(0, currentIndex + 1),
-            }))}
+            {...page}
             openCircle={(id) => {
               setCircleId(id);
-              setCircleView("detail");
-              window.scrollTo({ top: 0 });
+              showCircle("detail");
             }}
             openSettings={(id) => {
               setCircleId(id);
@@ -1870,14 +1795,11 @@ export default function Saff() {
             }}
             create={() => open("create")}
             join={() => open("join")}
-            goToday={() => navigate("today")}
-            goInsights={() => navigate("insights")}
-            goMilestones={() => navigate("milestones")}
           />
         ) : tab === "insights" ? (
-          <InsightsReference v={referenceValues} />
+          <InsightsPage {...page} />
         ) : (
-          <MilestonesReference v={referenceValues} />
+          <MilestonesPage {...page} />
         )}
         {welcome && (
           <button
@@ -1932,28 +1854,36 @@ export default function Saff() {
         </div>
       )}
       <AnimatePresence>
-        {toast &&
-          (sheet ||
-            tab === "insights" ||
-            welcome ||
-            (tab === "circles" && !(circleView === "detail" && circle))) && (
-            <motion.div
-              className={"toast" + (sheet ? " over-sheet" : "")}
-              role="status"
-              // The always-present region below announces it.
-              aria-live="off"
-              initial={{ y: 20, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              exit={{ y: 10, opacity: 0 }}
-            >
-              <Art id="icoCoin" size={29} />
-              <span>{toast}</span>
-              <button onClick={() => setToast("")} aria-label="Dismiss">
-                <X size={16} />
-              </button>
-            </motion.div>
-          )}
+        {/* Today's template shows its own messages. */}
+        {toast && (sheet || tab !== "today" || welcome) && (
+          <motion.div
+            className={"toast" + (sheet ? " over-sheet" : "")}
+            role="status"
+            // The always-present region below announces it.
+            aria-live="off"
+            initial={{ y: 20, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: 10, opacity: 0 }}
+          >
+            <Art id="icoCoin" size={29} />
+            <span>{toast}</span>
+            <button onClick={() => setToast("")} aria-label="Dismiss">
+              <X size={16} />
+            </button>
+          </motion.div>
+        )}
       </AnimatePresence>
+      {!welcome && (
+        <MilestoneCelebration
+          key={userId}
+          userId={userId}
+          records={records}
+          circles={circles}
+          today={today}
+          busy={!!sheet}
+          openMilestones={() => navigate("milestones")}
+        />
+      )}
       {/* Mounted before any message, so screen readers announce each one. */}
       <div className="sr-only" aria-live="polite" aria-atomic="true">
         {toast}
@@ -1970,7 +1900,6 @@ export default function Saff() {
                 invite: "Invite to your circle",
                 goal: "A shared intention",
                 auth: "Welcome to Saff",
-                member: (viewedMember?.name || "Member") + "’s journey",
                 circle: circle?.name || "Circle",
                 onboarding: "Let’s set up your space",
                 delete: "Delete your account",
@@ -2128,62 +2057,6 @@ export default function Saff() {
                 >
                   Cancel
                 </button>
-              </>
-            )}
-            {sheet === "member" && viewedMember && (
-              <>
-                <p className="muted">
-                  Shared with your circle ·{" "}
-                  {viewedMember.records.length.toLocaleString()} prayers
-                  recorded
-                </p>
-                <label>
-                  Explore a day
-                  <input
-                    type="date"
-                    max={viewedMember.localDate || today}
-                    value={viewedDate}
-                    onChange={(e) => setMemberDay(e.target.value)}
-                  />
-                </label>
-                <div className="shared-prayers">
-                  {PRAYERS.map((p, i) => (
-                    <div key={p}>
-                      <Art id={"ico" + NAMES[i]} size={35} />
-                      <strong>{NAMES[i]}</strong>
-                      <span>
-                        {viewedMember.records.some(
-                          (r) => r.date === viewedDate && r.prayer === p,
-                        )
-                          ? "Prayed"
-                          : "Not recorded"}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-                <div className="section-title">
-                  <h3>Achievements</h3>
-                </div>
-                <div className="badges-grid">
-                  {badges(
-                    viewedMember.records,
-                    viewedMember.localDate || today,
-                    circles,
-                  ).map((b) => (
-                    <div
-                      key={b.id}
-                      className={
-                        "badge-card " + (b.have >= b.need ? "earned" : "locked")
-                      }
-                    >
-                      <Medal med={b.med} glyph={b.glyph} size={54} />
-                      <strong>{b.name}</strong>
-                      <small>
-                        {b.have >= b.need ? "Earned" : `${b.have} / ${b.need}`}
-                      </small>
-                    </div>
-                  ))}
-                </div>
               </>
             )}
             {sheet === "onboarding" && (

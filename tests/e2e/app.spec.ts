@@ -84,7 +84,9 @@ test("create circle with disclosure and edit goal", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "Achievements" }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Back to The Rahman Family" })
+    .click();
   await page.getByRole("button", { name: "Back to your circles" }).click();
   await page.getByRole("button", { name: "Create a circle" }).click();
   await expect(page.getByText(/existing prayer history/)).toBeVisible();
