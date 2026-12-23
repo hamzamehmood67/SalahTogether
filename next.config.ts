@@ -30,6 +30,13 @@ const config: NextConfig = {
         },
       ],
     },
+    {
+      // Every icon points into this one file. Without a lifetime Chrome asks
+      // for it again with each new icon, and those already drawn lose their
+      // gradients (a moon without its face) when the first copy is dropped.
+      source: "/saff-symbols.svg",
+      headers: [{ key: "Cache-Control", value: "public, max-age=86400" }],
+    },
   ],
 };
 export default config;
