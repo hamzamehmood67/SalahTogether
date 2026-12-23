@@ -212,18 +212,18 @@ export const PATHS: Path[] = [
     unit: "prayers",
     med: "medGold",
     glyph: "icoMat",
-    steps: [
-      5, 25, 50, 100, 200, 300, 500, 750, 1000, 1500, 2000, 3000, 5000,
-    ].map((need) => {
-      const n = need.toLocaleString("en-US");
-      return {
-        id: need === 50 ? "fifty" : "total" + need,
-        need,
-        name: n + " prayers",
-        desc: n + " prayers recorded, on any days.",
-        reached: `You have recorded ${n} prayers.`,
-      };
-    }),
+    steps: [5, 25, 50, 100, 200, 300, 500, 750, 1000, 2000, 3000, 5000].map(
+      (need) => {
+        const n = need.toLocaleString("en-US");
+        return {
+          id: need === 50 ? "fifty" : "total" + need,
+          need,
+          name: n + " prayers",
+          desc: n + " prayers recorded, on any days.",
+          reached: `You have recorded ${n} prayers.`,
+        };
+      },
+    ),
   },
   {
     id: "each",
@@ -374,6 +374,12 @@ const PATH = Object.fromEntries(PATHS.map((p) => [p.id, p])) as Record<
   Path
 >;
 export const pathOf = (id: PathId) => PATH[id];
+// The number a milestone is known by: 7 days, 100 prayers, 10 of each. Null
+// for the ones that are a single moment.
+export function numberOf(m: Milestone) {
+  const n = m.path === "each" ? m.need / PRAYERS.length : m.need;
+  return m.path === "start" || n === 1 ? null : n.toLocaleString("en-US");
+}
 const needs = (id: PathId) => PATH[id].steps.map((s) => s.need);
 
 // Days as whole numbers, so "the day after" is + 1. Friday 2 January 1970 is 1.
@@ -878,7 +884,11 @@ export function journey(
       case "start": {
         if (m.id === "full") return fullRow(0, 1);
         if (m.id === "first")
-          return { away: 0, words: "Record your first prayer." };
+          return {
+            away: 0,
+            words: "Record your first prayer.",
+            days: [today],
+          };
         const missing = PRAYERS.filter((_, i) => !t.counts[i]);
         return {
           away: missing.every((p) => PRAYERS.indexOf(p) >= closed) ? 0 : 1,
@@ -889,7 +899,11 @@ export function journey(
         return anyRow(have, m.need);
       case "return":
         if (t.paused && m.need === 1)
-          return { away: 0, words: "Record your next prayer." };
+          return {
+            away: 0,
+            words: "Record your next prayer.",
+            days: [today],
+          };
         return t.returning && have
           ? anyRow(have, m.need)
           : {
@@ -1030,8 +1044,11 @@ export function journey(
     }
   }
   // Coming back needs a single prayer, so nothing goes before it.
+  // What also depends on other people comes after what does not.
   const order = (s: NextStep) =>
-    s.milestone.path === "return" && t.paused ? -1 : s.away;
+    s.milestone.path === "return" && t.paused
+      ? -1
+      : s.away + (s.milestone.path === "together" ? 2 : 0);
   next.sort((a, b) => order(a) - order(b) || b.have / b.need - a.have / a.need);
   const said = new Set<string>();
   return {
