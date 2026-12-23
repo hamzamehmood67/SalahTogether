@@ -529,8 +529,9 @@ export default function Saff() {
     if (code) {
       params.delete("join");
       const query = params.toString();
+      // Next.js keeps its own state in the entry; without it, back reloads the page.
       window.history.replaceState(
-        null,
+        window.history.state,
         "",
         window.location.pathname +
           (query ? "?" + query : "") +

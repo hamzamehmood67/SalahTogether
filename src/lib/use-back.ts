@@ -12,16 +12,18 @@ export function useBack(depth: number, stepBack: () => void) {
   useEffect(() => {
     const entry = () => Number(window.history.state?.saffDepth) || 0;
     // Traversal is asynchronous: wait for it before touching history again.
-    let traversing = false,
+    let traversing = false;
+    // Next.js reloads the page when back lands on an entry without its own
+    // state, and Supabase leaves an empty one behind when it clears a sign-in
+    // link's hash. So carry the last state seen into every new entry.
+    let shell = window.history.state,
       timer: ReturnType<typeof setTimeout> | undefined;
     const settle = () => {
       if (traversing) return;
       const { depth } = latest.current;
+      shell = window.history.state ?? shell;
       for (let at = entry() + 1; at <= depth; at++)
-        window.history.pushState(
-          { ...window.history.state, saffDepth: at },
-          "",
-        );
+        window.history.pushState({ ...shell, saffDepth: at }, "");
       if (entry() > depth) {
         traversing = true;
         window.history.go(depth - entry());
