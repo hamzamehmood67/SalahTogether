@@ -289,3 +289,18 @@ test("every view fits from the smallest phone to a wide screen", async ({
     }
   }
 });
+
+test("the symbol file has a lifetime, so drawn icons stay whole", async ({
+  page,
+}) => {
+  // Refetching it for each new icon strips the gradients from earlier ones.
+  let requests = 0;
+  page.on("request", (r) => {
+    if (r.url().endsWith("/saff-symbols.svg")) requests++;
+  });
+  await openInsights(page, { rich: true });
+  await button(page, "Monday 28 September, 5 of 5 prayed").click();
+  await button(page, "Close Monday 28 September").click();
+  await expect(heading(page, "A reminder could help with Fajr")).toBeVisible();
+  expect(requests).toBeLessThanOrEqual(1);
+});
