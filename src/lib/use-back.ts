@@ -9,23 +9,24 @@ export function useBack(depth: number, stepBack: () => void) {
   const latest = useRef({ depth, stepBack });
   latest.current = { depth, stepBack };
   const reconcile = useRef(() => {});
+  // Traversal is asynchronous: wait for it before touching history again. A ref,
+  // so that React's development remount does not start the same one twice.
+  const traversing = useRef(false);
   useEffect(() => {
     const entry = () => Number(window.history.state?.saffDepth) || 0;
-    // Traversal is asynchronous: wait for it before touching history again.
-    let traversing = false;
     // Next.js reloads the page when back lands on an entry without its own
     // state, and Supabase leaves an empty one behind when it clears a sign-in
     // link's hash. So carry the last state seen into every new entry.
     let shell = window.history.state,
       timer: ReturnType<typeof setTimeout> | undefined;
     const settle = () => {
-      if (traversing) return;
+      if (traversing.current) return;
       const { depth } = latest.current;
       shell = window.history.state ?? shell;
       for (let at = entry() + 1; at <= depth; at++)
         window.history.pushState({ ...shell, saffDepth: at }, "");
       if (entry() > depth) {
-        traversing = true;
+        traversing.current = true;
         window.history.go(depth - entry());
       }
     };
@@ -36,7 +37,7 @@ export function useBack(depth: number, stepBack: () => void) {
       settle();
     };
     const popped = () => {
-      if (traversing) traversing = false;
+      if (traversing.current) traversing.current = false;
       else if (entry() < latest.current.depth) latest.current.stepBack();
       // After the step has rendered: a sheet that returned to another sheet, or
       // a longer jump back, still needs its entries.
