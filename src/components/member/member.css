@@ -1,1 +1,511 @@
 /* The member page's own styles. Prefix: .mem- */
+.mem-page .reference-content {
+  gap: 32px;
+}
+.mem-words,
+.mem-history {
+  display: grid;
+  gap: 44px;
+  align-content: start;
+  min-width: 0;
+}
+.mem-page h1,
+.mem-page h2,
+.mem-page h3 {
+  overflow-wrap: anywhere;
+}
+.mem-page h2 {
+  font-size: 21px;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+.mem-page h3 {
+  font-size: 17px;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+.mem-page section {
+  min-width: 0;
+}
+.mem-note {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+/* Who this is */
+.mem-head {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 12px;
+}
+.mem-head h1 {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+.mem-head h1:focus {
+  outline: none;
+}
+.mem-head p {
+  margin-top: 4px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.mem-back {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-left: -10px;
+  border-radius: 14px;
+  color: var(--cream);
+}
+.mem-back:hover {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+/* Today: the pillars standing on one line, with their names */
+.mem-today {
+  display: grid;
+  gap: 18px;
+}
+.mem-today h2 {
+  font-size: 31px;
+  font-weight: 750;
+  line-height: 1.14;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.mem-pillars {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mem-pillars li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  text-align: center;
+}
+.mem-pillar-slot {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  height: 124px;
+  margin-bottom: 10px;
+  border-bottom: 2px solid rgba(167, 173, 207, 0.3);
+}
+.mem-pillar {
+  display: block;
+  width: 44px;
+  border-radius: 22px 22px 0 0;
+  background: rgba(167, 173, 207, 0.26);
+  transform-origin: bottom;
+}
+.mem-on .mem-pillar {
+  background: linear-gradient(#ffd97f, #f5b942);
+}
+.mem-later .mem-pillar {
+  border: 1.5px dashed rgba(167, 173, 207, 0.4);
+  border-bottom: 0;
+  background: none;
+}
+.mem-pillar-check {
+  position: absolute;
+  bottom: 10px;
+  color: #3a2a05;
+}
+.mem-pillars strong {
+  font-size: 14px;
+  font-weight: 700;
+}
+.mem-pillars small {
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--muted);
+}
+.mem-on small {
+  color: var(--gold);
+}
+.mem-small .mem-pillar-slot {
+  height: 68px;
+  margin-bottom: 8px;
+}
+.mem-small .mem-pillar {
+  width: 26px;
+  border-radius: 13px 13px 0 0;
+}
+.mem-small .mem-pillar-check {
+  bottom: 6px;
+  width: 15px;
+  height: 15px;
+}
+.mem-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.mem-actions:empty {
+  display: none;
+}
+.mem-button {
+  min-height: 48px;
+  padding: 11px 18px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.05);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.mem-button:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.1);
+}
+.mem-button.strong {
+  border-color: rgba(245, 185, 66, 0.55);
+  background: rgba(245, 185, 66, 0.12);
+  color: #ffd36b;
+}
+.mem-button.strong:hover:not(:disabled) {
+  background: rgba(245, 185, 66, 0.2);
+}
+.mem-page .mem-button.strong:disabled {
+  border-color: rgba(255, 255, 255, 0.1);
+  background: none;
+  color: var(--muted);
+}
+
+/* Sentences */
+.mem-lines {
+  display: grid;
+  gap: 14px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 17px;
+  line-height: 1.5;
+  color: #cfd3ea;
+}
+.mem-lines,
+.mem-day,
+.mem-note {
+  text-wrap: pretty;
+}
+.mem-lines strong {
+  font-weight: 700;
+  color: #ffd36b;
+}
+.mem-story .mem-hint {
+  margin-top: 14px;
+}
+.mem-link {
+  display: block;
+  min-height: 44px;
+  padding: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--cream);
+  text-decoration: underline;
+  text-decoration-color: rgba(246, 242, 233, 0.4);
+  text-underline-offset: 4px;
+}
+.mem-link:hover {
+  text-decoration-color: currentColor;
+}
+
+/* Day by day */
+.mem-days {
+  display: grid;
+  gap: 18px;
+}
+.mem-months + .mem-hint {
+  margin-top: -8px;
+}
+.mem-hint {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.mem-calendar {
+  display: grid;
+  gap: 18px;
+}
+.mem-months {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+}
+.mem-months button {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  min-height: 66px;
+  max-width: 72px;
+  padding: 8px 0 6px;
+  border: 1.5px solid transparent;
+  border-radius: 14px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.mem-months button:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+.mem-months button[aria-pressed="true"] {
+  border-color: var(--cream);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--cream);
+}
+.mem-month-mark {
+  display: flex;
+  align-items: flex-end;
+  gap: 1.5px;
+  height: 32px;
+}
+.mem-month-mark > span {
+  display: flex;
+  align-items: flex-end;
+  width: 5.5px;
+  border-radius: 3px 3px 0 0;
+  background: rgba(167, 173, 207, 0.26);
+  overflow: hidden;
+}
+.mem-month-mark > span > span {
+  width: 100%;
+  background: #f5b942;
+}
+.mem-day {
+  scroll-margin: 0 0 calc(96px + env(safe-area-inset-bottom));
+  min-height: 56px;
+  font-size: 15px;
+  line-height: 1.55;
+  color: #cfd3ea;
+}
+.mem-day > div {
+  display: grid;
+  gap: 12px;
+}
+.mem-day h3 {
+  color: var(--cream);
+}
+.mem-day h3 + p {
+  margin-top: -10px;
+}
+.mem-day strong {
+  color: var(--cream);
+}
+
+/* The two of you, or who can see your page */
+.mem-together {
+  padding: 22px 20px;
+  border-radius: 26px;
+  background: linear-gradient(
+    150deg,
+    rgba(124, 242, 198, 0.13),
+    rgba(124, 242, 198, 0.04)
+  );
+}
+.mem-together > p {
+  margin-top: 12px;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.mem-together > .mem-note {
+  font-size: 14px;
+}
+.mem-pair {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  margin: 18px 0 20px;
+}
+.mem-pair > .member-avatar + .member-avatar {
+  margin-left: -22px;
+  box-shadow: 0 0 0 3px #17243d;
+}
+.mem-faces {
+  display: flex;
+  margin-top: 14px;
+}
+.mem-faces > * {
+  box-shadow: 0 0 0 3px #17243d;
+}
+.mem-faces > * + * {
+  margin-left: -8px;
+}
+
+/* Milestones */
+.mem-achievements {
+  display: grid;
+  gap: 20px;
+}
+.mem-shelf {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mem-shelf li {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.mem-shelf strong {
+  overflow-wrap: anywhere;
+  margin-top: 8px;
+  font-size: 15px;
+  line-height: 1.25;
+}
+.mem-shelf span {
+  font-size: 13px;
+  color: var(--muted);
+}
+.mem-achievements > .mem-button {
+  justify-self: start;
+}
+.mem-next {
+  display: flex;
+  gap: 16px;
+}
+.mem-next > svg {
+  flex: none;
+  opacity: 0.65;
+}
+.mem-next > div {
+  flex: 1;
+  min-width: 0;
+}
+.mem-next p {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.mem-next p strong {
+  color: var(--cream);
+}
+.mem-next-bar {
+  height: 8px;
+  margin: 10px 0 6px;
+  border-radius: 4px;
+  background: rgba(167, 173, 207, 0.2);
+  overflow: hidden;
+}
+.mem-next-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #f5b942;
+}
+.mem-all {
+  display: grid;
+  gap: 24px;
+}
+.mem-all h3 {
+  margin-bottom: 10px;
+  font-size: 16px;
+}
+.mem-all ul {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mem-all li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.mem-all li > svg {
+  flex: none;
+}
+.mem-all li > span {
+  display: grid;
+  min-width: 0;
+}
+.mem-all strong {
+  font-size: 15px;
+}
+.mem-all small {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+/* Nothing recorded yet */
+.mem-coming ul {
+  display: grid;
+  gap: 20px;
+  margin: 18px 0 22px;
+  padding: 0;
+  list-style: none;
+}
+.mem-coming li {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.mem-coming li > svg {
+  flex: none;
+  width: 40px;
+}
+.mem-coming li p {
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.mem-coming li strong {
+  color: var(--cream);
+}
+
+@media (min-width: 601px) and (max-width: 1023px) {
+  .mem-months {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 2px;
+  }
+  .mem-shelf {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1024px) {
+  .mem-page .reference-content {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 40px clamp(40px, 6vw, 88px);
+  }
+  .mem-head {
+    grid-column: 1 / -1;
+  }
+  .mem-head h1 {
+    font-size: 24px;
+  }
+  .mem-words {
+    gap: 56px;
+  }
+  .mem-history {
+    gap: 52px;
+  }
+  .mem-today h2 {
+    font-size: 38px;
+  }
+  .mem-today .mem-pillar-slot {
+    height: 150px;
+  }
+  .mem-today .mem-pillar {
+    width: 52px;
+    border-radius: 26px 26px 0 0;
+  }
+}
