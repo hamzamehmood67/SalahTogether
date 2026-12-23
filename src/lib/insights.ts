@@ -649,13 +649,11 @@ export function pattern(h: Reading): Statement | null {
   }
 
   // A weekday that stands above the others.
+  const perDay = days.map((d) => dayCount(h.index, d));
   const byWeekday = Array.from({ length: 7 }, (_, n) => ({
-    day: days.filter((d) => shiftDate(weekStart(d), n) === d),
-    rest: days.filter((d) => shiftDate(weekStart(d), n) !== d),
-  })).map((g) => ({
-    name: formatDay(g.day[0], { weekday: "long" }),
-    day: g.day.map((d) => dayCount(h.index, d)),
-    rest: g.rest.map((d) => dayCount(h.index, d)),
+    name: formatDay(days[n], { weekday: "long" }),
+    day: perDay.filter((_, i) => i % 7 === n),
+    rest: perDay.filter((_, i) => i % 7 !== n),
   }));
   const top = byWeekday.reduce((a, b) => (mean(b.day) > mean(a.day) ? b : a));
   if (top.day.length > 5 && above(top.day, top.rest, 0.6))
