@@ -1890,7 +1890,8 @@ export default function Saff() {
             aria-live="off"
             initial={{ y: 20, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
-            exit={{ y: 10, opacity: 0 }}
+            // Gone before the sheet under it is, so two never show at once.
+            exit={{ y: 10, opacity: 0, transition: { duration: 0.12 } }}
           >
             <Art id="icoCoin" size={29} />
             <span>{toast}</span>
