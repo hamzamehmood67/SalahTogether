@@ -33,7 +33,7 @@ npx prettier --write <files>
 ```
 
 - The `it` blocks in `tests/database.test.ts` share one PGlite database and depend on earlier tests' state (circles and records created early are reused later). Run the whole file, not one test with `-t`.
-- E2E starts its own dev server on port 3100 (`SAFF_E2E_PORT` overrides it, so suites in separate worktrees can run side by side; `tests/e2e/origin.ts` holds the address) with `distDir` `.next-e2e` (set through `SAFF_TEST_OUTPUT` in `next.config.ts`), so it can run while `npm run dev` is up. It uses the locally installed Google Chrome (`channel: "chrome"`), freezes the clock at `2026-09-29T11:50:00Z`, and sets the browser's timezone to `Asia/Karachi` to match the fixture account (location tests override `timezoneId`, and stub GPS with `geolocation` and `permissions`).
+- E2E starts its own dev server on port 3100 (`SAFF_E2E_PORT` overrides it, so suites in separate worktrees can run side by side; `tests/e2e/origin.ts` holds the address) with `distDir` `.next-e2e` (set through `SAFF_TEST_OUTPUT` in `next.config.ts`), so it can run while `npm run dev` is up. It uses the locally installed Google Chrome (`channel: "chrome"`), pins the date at `2026-09-29T11:50:00Z` with `fixDate(page, date)` from the fixture (not `page.clock`, which also replaces `performance.now` and delays animations by seconds after reloads), and sets the browser's timezone to `Asia/Karachi` to match the fixture account (location tests override `timezoneId`, and stub GPS with `geolocation` and `permissions`).
 - `tests/e2e/reference.spec.ts` is skipped unless `SAFF_REFERENCE_FILE` points to the original design HTML (see the README, "Original design fidelity").
 
 ## Architecture
