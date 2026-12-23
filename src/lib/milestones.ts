@@ -932,7 +932,10 @@ export function journey(
           );
         return {
           away: Math.max(0, ...short.map((x) => x.left)),
-          words: `${plural(left, "more prayer")}: ${list(short.map((x) => `${x.left} ${nameOf(x.p)}`))}.`,
+          words:
+            short.length === 1
+              ? `${left === 1 ? "One" : left} more ${nameOf(short[0].p)}.`
+              : `${plural(left, "more prayer")}: ${list(short.map((x) => `${x.left} ${nameOf(x.p)}`))}.`,
         };
       }
       case "friday": {

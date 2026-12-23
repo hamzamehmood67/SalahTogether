@@ -479,6 +479,10 @@ describe("the next step in words", () => {
       ...on(today, "fajr", "dhuhr", "maghrib"),
     ];
     expect(words(records, "each10")).toBe("2 more prayers: 1 Asr and 1 Isha.");
+    // With one prayer left to name, once is enough.
+    expect(words([...records, ...on(today, "asr")], "each10")).toBe(
+      "One more Isha.",
+    );
     expect(words(on(today, "fajr", "dhuhr", "asr"), "each")).toBe(
       "Record Maghrib and Isha, once each.",
     );
