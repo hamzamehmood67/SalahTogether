@@ -1099,7 +1099,7 @@ export default function Saff() {
             ? "Tap once you’ve prayed"
             : later
               ? "Upcoming"
-              : "Not logged — tap to add",
+              : "Not recorded. Tap to add",
         statusColor: complete ? "#F5B942" : active ? "#FFD27A" : "#A7ADCF",
         label:
           NAMES[i] +
