@@ -680,3 +680,221 @@ it("expires exhausted reminder jobs, cleans up old rows, and lets one worker run
   ])
     expect(indexes).toContain(name);
 });
+
+// Cheers: a kind word from one circle member to another.
+const cheerer = "d1111111-1111-4111-8111-111111111111",
+  friend = "d2222222-2222-4222-8222-222222222222",
+  onlooker = "d3333333-3333-4333-8333-333333333333";
+let cheerCircle: string;
+const getCheers = async (id: string) => {
+  await asUser(id);
+  return (await db.query<{ c: any }>("select public.get_cheers() c")).rows[0].c;
+};
+const sendCheer = async (from: string, to: string | null, kind: any) => {
+  await asUser(from);
+  return (
+    await db.query<{ c: any }>("select public.send_cheer($1,$2) c", [to, kind])
+  ).rows[0].c;
+};
+// Runs SQL as the database owner, past the grants.
+const asOwner = (sql: string) => db.exec("reset role;" + sql);
+// The local date of a timezone, `back` days ago.
+const localDay = async (timezone: string, back = 0) =>
+  (
+    await db.query<{ d: string }>(
+      "select ((now() at time zone $1)::date-$2::int)::text d",
+      [timezone, back],
+    )
+  ).rows[0].d;
+it("lets circle members send each other one kind word a day", async () => {
+  await asOwner(
+    `insert into auth.users(id) values('${cheerer}'),('${friend}'),('${onlooker}');`,
+  );
+  await asUser(cheerer);
+  cheerCircle = (
+    await db.query<{ id: string }>(
+      "select public.create_circle('Kind words') id",
+    )
+  ).rows[0].id;
+  const code = (await db.query<{ d: any }>("select public.get_dashboard() d"))
+    .rows[0].d.circles[0].code;
+  for (const id of [friend, onlooker]) {
+    await asUser(id);
+    await db.query("select public.join_circle($1)", [code]);
+  }
+  const today = await localDay("Asia/Karachi");
+  expect(await getCheers(friend)).toEqual({ today, received: [], sent: [] });
+  const cheer = await sendCheer(cheerer, friend, "mashallah");
+  expect(cheer).toMatchObject({
+    from: cheerer,
+    to: friend,
+    day: today,
+    kind: "mashallah",
+  });
+  expect(Date.parse(cheer.at)).not.toBeNaN();
+  expect(await getCheers(friend)).toEqual({
+    today,
+    received: [cheer],
+    sent: [],
+  });
+  expect(await getCheers(cheerer)).toEqual({
+    today,
+    received: [],
+    sent: [cheer],
+  });
+  // The rest of the circle does not see it.
+  expect(await getCheers(onlooker)).toEqual({ today, received: [], sent: [] });
+  // Sending again the same day changes the word and keeps the one cheer.
+  const changed = await sendCheer(cheerer, friend, "dua");
+  expect(changed).toEqual({ ...cheer, kind: "dua" });
+  expect((await getCheers(friend)).received).toEqual([changed]);
+  // One back is a cheer of its own.
+  await sendCheer(friend, cheerer, "barakallah");
+  expect((await getCheers(cheerer)).received).toMatchObject([
+    { from: friend, kind: "barakallah" },
+  ]);
+});
+
+it("refuses a kind word to yourself, a stranger, or in other words", async () => {
+  await expect(sendCheer(cheerer, cheerer, "dua")).rejects.toThrow(
+    /other people in your circles/,
+  );
+  for (const to of [outsider, "d9999999-9999-4999-8999-999999999999", null])
+    await expect(sendCheer(cheerer, to, "dua")).rejects.toThrow(
+      /someone in your circles/,
+    );
+  for (const kind of ["well done", "", null])
+    await expect(sendCheer(cheerer, friend, kind)).rejects.toThrow(
+      /three kind words/,
+    );
+});
+
+it("counts a cheer's day in the receiver's timezone", async () => {
+  const zone = (id: string, timezone: string) =>
+    asOwner(
+      `update public.profiles set settings=jsonb_set(settings,'{timezone}','"${timezone}"') where id='${id}';`,
+    );
+  // 25 hours apart, so it is never the same date in both places.
+  await zone(onlooker, "Pacific/Kiritimati");
+  await zone(cheerer, "Pacific/Pago_Pago");
+  const theirs = await localDay("Pacific/Kiritimati");
+  expect(theirs).not.toBe(await localDay("Pacific/Pago_Pago"));
+  const first = await sendCheer(cheerer, onlooker, "mashallah");
+  expect(first.day).toBe(theirs);
+  expect(await getCheers(onlooker)).toEqual({
+    today: theirs,
+    received: [first],
+    sent: [],
+  });
+  const sentIds = async () =>
+    (await getCheers(cheerer)).sent.map((c: any) => c.id);
+  expect(await sentIds()).toContain(first.id);
+  // Once their day has turned, yesterday's cheer stays and a new one can be sent.
+  await asOwner(`update public.cheers set day=day-1 where id='${first.id}';`);
+  expect(await sentIds()).not.toContain(first.id);
+  const next = await sendCheer(cheerer, onlooker, "dua");
+  expect(next.id).not.toBe(first.id);
+  expect(
+    (await getCheers(onlooker)).received.map((c: any) => [c.kind, c.day]),
+  ).toEqual([
+    ["dua", theirs],
+    ["mashallah", await localDay("Pacific/Kiritimati", 1)],
+  ]);
+  await zone(onlooker, "Asia/Karachi");
+  await zone(cheerer, "Asia/Karachi");
+});
+
+it("shows a week of kind words and deletes them after 30 days", async () => {
+  await asOwner("truncate public.cheers;");
+  for (const back of [0, 6, 7, 29, 32, 400])
+    await db.query(
+      "insert into public.cheers(sender,recipient,day,kind,created_at) values($1,$2,$3,'dua',now()-make_interval(days=>$4::int))",
+      [cheerer, friend, await localDay("Asia/Karachi", back), back],
+    );
+  // Anyone opening the app clears the old ones, theirs or not.
+  await getCheers(outsider);
+  await asOwner("");
+  expect((await db.query("select 1 from public.cheers")).rows).toHaveLength(4);
+  expect((await getCheers(friend)).received.map((c: any) => c.day)).toEqual([
+    await localDay("Asia/Karachi"),
+    await localDay("Asia/Karachi", 6),
+  ]);
+});
+
+it("hides kind words once two people no longer share a circle", async () => {
+  await asOwner("truncate public.cheers;");
+  await sendCheer(cheerer, friend, "mashallah");
+  await sendCheer(friend, cheerer, "dua");
+  await asUser(friend);
+  await db.query("select public.leave_circle($1)", [cheerCircle]);
+  for (const id of [friend, cheerer])
+    expect(await getCheers(id)).toMatchObject({ received: [], sent: [] });
+  await expect(sendCheer(cheerer, friend, "dua")).rejects.toThrow(
+    /someone in your circles/,
+  );
+  // Joining again brings back this week's.
+  await asOwner(
+    `insert into public.circle_members(circle_id,user_id) values('${cheerCircle}','${friend}');`,
+  );
+  expect((await getCheers(friend)).received).toHaveLength(1);
+});
+
+it("caps each sender at 50 people a day and still lets a word change", async () => {
+  await asOwner(`truncate public.cheers;
+    with people as (insert into auth.users(id) select gen_random_uuid() from generate_series(1,49) returning id)
+    insert into public.cheers(sender,recipient,day,kind) select '${cheerer}',id,current_date,'dua' from people;`);
+  await sendCheer(cheerer, friend, "dua");
+  await expect(sendCheer(cheerer, onlooker, "dua")).rejects.toThrow(
+    /50 people today/,
+  );
+  // One sent today can still change.
+  expect((await sendCheer(cheerer, friend, "mashallah")).kind).toBe(
+    "mashallah",
+  );
+  // Yesterday's do not count.
+  await asOwner(
+    `update public.cheers set created_at=now()-interval '25 hours' where recipient<>'${friend}';`,
+  );
+  await sendCheer(cheerer, onlooker, "dua");
+});
+
+it("keeps cheers behind the two functions", async () => {
+  for (const role of ["anon", "authenticated"]) {
+    await asOwner(`set role ${role};`);
+    for (const statement of [
+      "select * from public.cheers",
+      `insert into public.cheers(sender,recipient,day,kind) values('${friend}','${cheerer}',current_date,'dua')`,
+      "update public.cheers set kind='dua'",
+      "delete from public.cheers",
+    ])
+      await expect(db.query(statement)).rejects.toThrow(/permission/);
+  }
+  await asOwner("set role anon;");
+  for (const call of [
+    "select public.get_cheers()",
+    `select public.send_cheer('${friend}','dua')`,
+  ])
+    await expect(db.query(call)).rejects.toThrow(/permission/);
+  // Signed in, but the account behind the session is gone.
+  await expect(
+    getCheers("d9999999-9999-4999-8999-999999999999"),
+  ).rejects.toThrow(/Sign in first/);
+});
+
+it("deletes kind words with either account", async () => {
+  await asOwner("truncate public.cheers;");
+  await sendCheer(cheerer, friend, "mashallah");
+  await sendCheer(friend, cheerer, "dua");
+  await sendCheer(friend, onlooker, "barakallah");
+  await sendCheer(onlooker, cheerer, "dua");
+  const left = async () => {
+    await asOwner("");
+    return (await db.query("select sender,recipient from public.cheers")).rows;
+  };
+  await asUser(friend);
+  await db.query("select public.delete_account()");
+  expect(await left()).toEqual([{ sender: onlooker, recipient: cheerer }]);
+  await asUser(cheerer);
+  await db.query("select public.delete_account()");
+  expect(await left()).toEqual([]);
+});
