@@ -10,6 +10,7 @@ import {
 import { daysBetween, indexRecords } from "../src/lib/history";
 import {
   dateWords,
+  countsFrom,
   dayLine,
   dayNotes,
   elsewhereNote,
@@ -287,6 +288,18 @@ describe("one day", () => {
     );
     expect(dayLine(read(), "2026-09-30", null)).toBe(
       "Nothing recorded so far.",
+    );
+  });
+  it("does not count prayers before the first one as not recorded", () => {
+    const started = read(only("2026-09-28", "asr", "isha"), only(today, "asr"));
+    expect(countsFrom(started, "2026-09-28")).toBe(2);
+    expect(countsFrom(started, today)).toBe(0);
+    expect(countsFrom(read(), today)).toBe(0);
+    expect(dayLine(started, "2026-09-28", 5)).toBe(
+      "Asr and Isha prayed. Maghrib not recorded.",
+    );
+    expect(dayLine(started, today, 3)).toBe(
+      "Asr prayed. Fajr and Dhuhr not recorded. Maghrib and Isha not yet.",
     );
   });
   it("remembers the first day, the longest run, shared days and milestones", () => {
