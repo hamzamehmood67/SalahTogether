@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import type { Circle, Prayer } from "../../src/lib/domain";
-import { mockSupabase, richHistory } from "./supabase-fixture";
+import { mockSupabase, reload, richHistory } from "./supabase-fixture";
 import { E2E_ORIGIN } from "./origin";
 const TODAY = "2026-09-29";
 let state: Awaited<ReturnType<typeof mockSupabase>>;
@@ -299,7 +299,7 @@ test("the goal is honest about what a month can hold, and only the admin changes
   await openCircle(page);
   await expect(
     page.getByText(
-      /Your goal is 750\. With 2 people, every prayer of every day in September comes to 300, so it cannot be reached\. Going by your last four weeks, about 270 a month/,
+      /Your goal is 750\. With 2 people, every prayer of every day in September comes to 300, so it cannot be reached\. Going by your recent pace, about 270 a month/,
     ),
   ).toBeVisible();
   await page.getByRole("button", { name: "Change the goal" }).click();
@@ -309,16 +309,16 @@ test("the goal is honest about what a month can hold, and only the admin changes
     page.getByText("6 more to reach your goal of 80."),
   ).toBeVisible();
   await expect(
-    page.getByText(
-      "On your recent pace you will get there around 29 September.",
-    ),
+    page.getByText("On your recent pace you will get there today."),
   ).toBeVisible();
   state.circles[0].owner = "member1";
   state.circles[0].goal = 750;
-  await page.reload();
+  await reload(page);
   await circlesTab(page).click();
   await page.getByRole("button", { name: /^The Rahman Family/ }).click();
   await expect(page.getByText("Ammi can change the goal.")).toBeVisible();
+  // The number is a suggestion for the one who can act on it.
+  await expect(page.getByText(/a month would suit this circle/)).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: "Change the goal" }),
   ).toHaveCount(0);
@@ -335,7 +335,7 @@ test("moments are shared ones, and absent when there are none", async ({
   ).toBeVisible();
   await expect(page.getByText("Since 22 September")).toBeVisible();
   change("Ammi", { records: [] });
-  await page.reload();
+  await reload(page);
   await circlesTab(page).click();
   await page.getByRole("button", { name: /^The Rahman Family/ }).click();
   await expect(
@@ -568,7 +568,7 @@ test("circle admins decide who invites and members see their role", async ({
     friends.getByRole("button", { name: "Reset invite code" }),
   ).toHaveCount(0);
   state.circles.find((c) => c.id === "friends")!.membersCanInvite = true;
-  await page.reload();
+  await reload(page);
   await circlesTab(page).click();
   await settingsFor("Friends of the Masjid").click();
   await page
