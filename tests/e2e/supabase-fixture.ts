@@ -6,6 +6,7 @@ import {
   type Circle,
   type RecordItem,
 } from "../../src/lib/domain";
+import type { Cheer, CheerKind } from "../../src/lib/cheers";
 
 export const AUTH_KEY = "sb-saff-test-auth-token";
 export const NOTIFY_LATER_KEY = "saff-notify-later:";
@@ -43,7 +44,37 @@ const RICH_MEMBERS: Circle["members"] = [
   // Joined today: no history at all.
   { id: "member4", name: "Bilal", records: [], nudges: true, gender: null },
 ];
+// A cheer someone sent the signed-in account, for state.cheers.received.
+export function receivedCheer(
+  from: string,
+  kind: CheerKind,
+  daysAgo = 0,
+  answered = false,
+): Cheer {
+  const day = shiftDate("2026-09-29", -daysAgo);
+  return {
+    id: `cheer-${from}-${day}`,
+    from,
+    to: id,
+    day,
+    kind,
+    at: day + "T08:30:00.25+00:00",
+    answered,
+  };
+}
 // Browser-only network fixtures. Nothing here is imported by the app.
+// Reloads soon after something was closed. Closing it takes one step back in the
+// browser's history, and Chrome abandons a reload (ERR_ABORTED) when that step
+// lands while the reload is still loading. A person would press reload again.
+export async function reload(page: Page) {
+  try {
+    await page.reload();
+  } catch (e) {
+    if (!String(e).includes("ERR_ABORTED")) throw e;
+    await page.reload();
+  }
+}
+
 export async function mockSupabase(
   page: Page,
   options: {
@@ -59,6 +90,8 @@ export async function mockSupabase(
     // Four months of uneven history and a circle of five, for pages that read
     // patterns out of it.
     rich?: boolean;
+    // False answers like a database where the cheers SQL has not been run yet.
+    cheersInstalled?: boolean;
   } = {},
 ) {
   const populated = options.populated ?? true;
@@ -115,6 +148,13 @@ export async function mockSupabase(
     failPrayer: null as null | "network" | "technical",
     failPush: null as null | "network" | "technical",
     prayerDelay: 0,
+    // Kind words: what the account received and sent, how often the app asked
+    // for them, and the same two kinds of failure and delay for send_cheer.
+    cheersInstalled: options.cheersInstalled ?? true,
+    cheers: { received: [] as Cheer[], sent: [] as Cheer[] },
+    cheerLoads: 0,
+    failCheer: null as null | "network" | "technical",
+    cheerDelay: 0,
     deleted: false,
   };
   if (!options.notifyPrompt)
@@ -166,7 +206,11 @@ export async function mockSupabase(
         ? state.failPrayer
         : method === "register_push_subscription"
           ? state.failPush
-          : null;
+          : method === "send_cheer"
+            ? state.failCheer
+            : null;
+    if (method === "send_cheer" && state.cheerDelay)
+      await new Promise((resolve) => setTimeout(resolve, state.cheerDelay));
     if (failure === "network") {
       await route.abort("internetdisconnected");
       return;
@@ -321,6 +365,60 @@ export async function mockSupabase(
           { id, name: state.settings.name, records: state.records },
         ],
       });
+    } else if (method === "get_cheers" || method === "send_cheer") {
+      if (method === "get_cheers") state.cheerLoads++;
+      if (!state.cheersInstalled) {
+        await route.fulfill({
+          status: 404,
+          json: {
+            code: "PGRST202",
+            message: `Could not find the function public.${method} without parameters in the schema cache`,
+          },
+        });
+        return;
+      }
+      const shares = (other: string) =>
+        state.circles.some((c) => c.members.some((m) => m.id === other));
+      if (method === "get_cheers")
+        result = {
+          today: "2026-09-29",
+          received: state.cheers.received.filter((c) => shares(c.from)),
+          sent: state.cheers.sent.filter((c) => shares(c.to)),
+        };
+      else {
+        const { p_recipient: to, p_kind: kind } = payload;
+        const refusal = !["mashallah", "barakallah", "dua"].includes(kind)
+          ? "Choose one of the three kind words"
+          : to === id
+            ? "Kind words are for the other people in your circles"
+            : !shares(to)
+              ? "You can only send a kind word to someone in your circles"
+              : null;
+        if (refusal) {
+          await route.fulfill({
+            status: 400,
+            json: { code: "P0001", message: refusal },
+          });
+          return;
+        }
+        let cheer = state.cheers.sent.find((c) => c.to === to);
+        if (cheer) cheer.kind = kind;
+        else {
+          cheer = {
+            id: "sent-" + to,
+            from: id,
+            to,
+            day: "2026-09-29",
+            kind,
+            at: "2026-09-29T11:50:00+00:00",
+          };
+          state.cheers.sent.push(cheer);
+          state.cheers.received.forEach((c) => {
+            if (c.from === to) c.answered = true;
+          });
+        }
+        result = cheer;
+      }
     } else if (method === "register_push_subscription") {
       state.pushRegistered = true;
     } else if (method === "delete_account") {
