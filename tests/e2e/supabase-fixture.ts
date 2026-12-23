@@ -142,6 +142,8 @@ export async function mockSupabase(
     emailLimit: options.emailLimit ?? false,
     otpRequests: 0,
     pushRegistered: false,
+    // Gentle reminders sent to other members, as send_nudge received them.
+    nudges: [] as { p_recipient: string; p_prayer: string }[],
     // Set by tests: make set_prayer or register_push_subscription fail like a
     // dropped connection ("network") or a server fault ("technical"),
     // and hold set_prayer answers back for prayerDelay ms.
@@ -421,6 +423,23 @@ export async function mockSupabase(
       }
     } else if (method === "register_push_subscription") {
       state.pushRegistered = true;
+    } else if (method === "send_nudge") {
+      const { p_recipient, p_prayer } = payload;
+      if (
+        state.nudges.some(
+          (n) => n.p_recipient === p_recipient && n.p_prayer === p_prayer,
+        )
+      ) {
+        await route.fulfill({
+          status: 400,
+          json: {
+            code: "P0001",
+            message: "A gentle reminder has already been sent for this prayer",
+          },
+        });
+        return;
+      }
+      state.nudges.push({ p_recipient, p_prayer });
     } else if (method === "delete_account") {
       state.deleted = true;
       state.records = [];

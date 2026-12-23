@@ -168,11 +168,6 @@ test("a prayer to come shows your time and can be shared as an invitation", asyn
 test("gentle reminders reach only those who welcome them", async ({ page }) => {
   state = await mockSupabase(page, { rich: true });
   record("Abdur-Rahman Siddiqui", "asr");
-  const sent: unknown[] = [];
-  await page.route("**/rest/v1/rpc/send_nudge", async (route) => {
-    sent.push(route.request().postDataJSON());
-    await route.fulfill({ status: 200, json: null });
-  });
   await openCircle(page);
   const reminders = page.getByRole("group", {
     name: "Send a gentle reminder to",
@@ -195,7 +190,7 @@ test("gentle reminders reach only those who welcome them", async ({ page }) => {
   await expect(done).toHaveAttribute("aria-disabled", "true");
   await expect(done).toBeFocused();
   await done.press("Enter");
-  expect(sent).toEqual([{ p_recipient: "member1", p_prayer: "asr" }]);
+  expect(state.nudges).toEqual([{ p_recipient: "member1", p_prayer: "asr" }]);
 });
 test("before Fajr the page stays with last night", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-09-28T22:10:00Z"));
