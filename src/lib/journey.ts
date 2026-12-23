@@ -287,6 +287,13 @@ export function monthLine(m: MonthSummary, today: string): Line {
         : "."),
   };
 }
+// The first prayer of a day that counts: on the day a history begins, those
+// before the first recorded one were never missing, like the days before it.
+export function countsFrom(index: DayIndex, day: string) {
+  return day === firstDay(index)
+    ? PRAYERS.findIndex((p) => prayedOn(index, day, p))
+    : 0;
+}
 // One day in words. `due` is how many of its prayers have begun, or null when
 // that is not known (someone else's today, in another timezone).
 export function dayLine(index: DayIndex, day: string, due: number | null) {
@@ -303,7 +310,10 @@ export function dayLine(index: DayIndex, day: string, due: number | null) {
         : "Nothing recorded so far.",
     );
   else {
-    const missing = rest.filter((n) => NAMES.indexOf(n) < due),
+    const from = countsFrom(index, day),
+      missing = rest.filter(
+        (n) => NAMES.indexOf(n) >= from && NAMES.indexOf(n) < due,
+      ),
       later = rest.filter((n) => NAMES.indexOf(n) >= due);
     if (missing.length === PRAYERS.length)
       return "Nothing recorded for this day.";
