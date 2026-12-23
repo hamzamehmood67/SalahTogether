@@ -406,7 +406,7 @@ describe("each prayer", () => {
   it("follows one prayer through a period", () => {
     const h = read([...past(40, all), ...some(today, "dhuhr")]);
     const week = periodOf("week", today);
-    expect(followText(h, 1, week)).toBe(
+    expect(plain(followText(h, 1, week))).toBe(
       "Dhuhr: prayed on 2 of 2 days so far this week. 41 days in a row now.",
     );
     // Fajr is over and not recorded today; Isha has not come.

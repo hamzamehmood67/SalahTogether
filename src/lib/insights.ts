@@ -504,7 +504,7 @@ export function followText(h: Reading, i: number, period: Period) {
     : null;
   return (
     `${NAMES[i]}: prayed on ${prayed} of ${plural(total, "day")} ${when}.` +
-    (run && run.length > 2 ? ` ${run.length} days in a row now.` : "")
+    (run && run.length > 2 ? ` ${run.length}\u00a0days in a row now.` : "")
   );
 }
 
