@@ -734,7 +734,7 @@ it("lets circle members send each other one kind word a day", async () => {
   expect(Date.parse(cheer.at)).not.toBeNaN();
   expect(await getCheers(friend)).toEqual({
     today,
-    received: [cheer],
+    received: [{ ...cheer, answered: false }],
     sent: [],
   });
   expect(await getCheers(cheerer)).toEqual({
@@ -747,11 +747,16 @@ it("lets circle members send each other one kind word a day", async () => {
   // Sending again the same day changes the word and keeps the one cheer.
   const changed = await sendCheer(cheerer, friend, "dua");
   expect(changed).toEqual({ ...cheer, kind: "dua" });
-  expect((await getCheers(friend)).received).toEqual([changed]);
-  // One back is a cheer of its own.
+  expect((await getCheers(friend)).received).toEqual([
+    { ...changed, answered: false },
+  ]);
+  // One back is a cheer of its own, and answers the first.
   await sendCheer(friend, cheerer, "barakallah");
+  expect((await getCheers(friend)).received).toEqual([
+    { ...changed, answered: true },
+  ]);
   expect((await getCheers(cheerer)).received).toMatchObject([
-    { from: friend, kind: "barakallah" },
+    { from: friend, kind: "barakallah", answered: false },
   ]);
 });
 
@@ -783,7 +788,7 @@ it("counts a cheer's day in the receiver's timezone", async () => {
   expect(first.day).toBe(theirs);
   expect(await getCheers(onlooker)).toEqual({
     today: theirs,
-    received: [first],
+    received: [{ ...first, answered: false }],
     sent: [],
   });
   const sentIds = async () =>

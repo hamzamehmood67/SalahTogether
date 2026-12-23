@@ -39,8 +39,9 @@ declare sender_tz text;local_day date;saved public.cheers;begin
  return jsonb_build_object('id',saved.id,'from',saved.sender,'to',saved.recipient,'day',saved.day,'kind',saved.kind,'at',saved.created_at);
 end;$$;
 
--- What you received in the last seven days from people you still share a circle with (newest first), and
--- what you sent each person on their current day. "today" is your own local date.
+-- What you received in the last seven days from people you still share a circle with (newest first), each
+-- with whether you have sent that person one since, and what you sent each person on their current day.
+-- "today" is your own local date.
 -- Also deletes cheers older than 30 days, at most 1000 a call: the app calls this whenever anyone has
 -- Saff open, so nothing else needs to be scheduled.
 create function public.get_cheers() returns jsonb language plpgsql volatile security definer set search_path='' as $$
@@ -50,7 +51,7 @@ declare local_day date;begin
  delete from public.cheers where id in (select id from public.cheers where day<current_date-30 limit 1000 for update skip locked);
  return jsonb_build_object(
   'today',local_day,
-  'received',coalesce((select jsonb_agg(jsonb_build_object('id',c.id,'from',c.sender,'to',c.recipient,'day',c.day,'kind',c.kind,'at',c.created_at) order by c.created_at desc,c.id)
+  'received',coalesce((select jsonb_agg(jsonb_build_object('id',c.id,'from',c.sender,'to',c.recipient,'day',c.day,'kind',c.kind,'at',c.created_at,'answered',exists(select 1 from public.cheers mine where mine.sender=auth.uid() and mine.recipient=c.sender and mine.created_at>c.created_at)) order by c.created_at desc,c.id)
    from public.cheers c where c.recipient=auth.uid() and c.day>local_day-7 and public.shares_circle(c.sender)),'[]'::jsonb),
   'sent',coalesce((select jsonb_agg(jsonb_build_object('id',c.id,'from',c.sender,'to',c.recipient,'day',c.day,'kind',c.kind,'at',c.created_at) order by c.created_at desc,c.id)
    from public.cheers c join public.profiles p on p.id=c.recipient where c.sender=auth.uid() and c.day=(now() at time zone (p.settings->>'timezone'))::date and public.shares_circle(c.recipient)),'[]'::jsonb));
