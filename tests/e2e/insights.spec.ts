@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { PRAYERS, shiftDate, type Prayer } from "../../src/lib/domain";
-import { mockSupabase } from "./supabase-fixture";
+import { fixDate, mockSupabase } from "./supabase-fixture";
 
 const today = "2026-09-29";
 type Options = Parameters<typeof mockSupabase>[1];
@@ -11,7 +11,7 @@ async function openInsights(
   options: Options = {},
   change?: (state: State) => void,
 ) {
-  await page.clock.setFixedTime(new Date("2026-09-29T11:50:00Z"));
+  await fixDate(page, new Date("2026-09-29T11:50:00Z"));
   const state = await mockSupabase(page, options);
   change?.(state);
   await page.goto("/");

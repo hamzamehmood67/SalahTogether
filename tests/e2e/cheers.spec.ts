@@ -1,12 +1,17 @@
 import { test, expect, type Locator, type Page } from "@playwright/test";
-import { mockSupabase, receivedCheer, reload } from "./supabase-fixture";
+import {
+  fixDate,
+  mockSupabase,
+  receivedCheer,
+  reload,
+} from "./supabase-fixture";
 
 const start = async (
   page: Page,
   options: Parameters<typeof mockSupabase>[1] = {},
   prepare: (state: Awaited<ReturnType<typeof mockSupabase>>) => void = () => {},
 ) => {
-  await page.clock.setFixedTime(new Date("2026-09-29T11:50:00Z"));
+  await fixDate(page, new Date("2026-09-29T11:50:00Z"));
   const state = await mockSupabase(page, options);
   prepare(state);
   await page.goto("/");
@@ -20,9 +25,7 @@ const tab = (page: Page, name: string) =>
     .click();
 const inbox = (page: Page) =>
   page.getByRole("region", { name: "Kind words for you" });
-// The shared sheet's fade can take seconds to start on a busy machine.
-const closed = (sheet: Locator) =>
-  expect(sheet).toHaveCount(0, { timeout: 15000 });
+const closed = (sheet: Locator) => expect(sheet).toHaveCount(0);
 
 test("kind words you received open the Circles tab, new only once", async ({
   page,
@@ -245,7 +248,7 @@ test("a failed refresh keeps the kind words on screen", async ({ page }) => {
 test("a first load that fails is tried again the same visit", async ({
   page,
 }) => {
-  await page.clock.setFixedTime(new Date("2026-09-29T11:50:00Z"));
+  await fixDate(page, new Date("2026-09-29T11:50:00Z"));
   const state = await mockSupabase(page);
   state.cheers.received = [receivedCheer("member1", "dua")];
   let failing = true,

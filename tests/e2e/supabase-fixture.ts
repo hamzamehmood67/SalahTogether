@@ -62,7 +62,23 @@ export function receivedCheer(
     answered,
   };
 }
-// Browser-only network fixtures. Nothing here is imported by the app.
+// Pins the date and leaves every timer real. Playwright's own clock also replaces
+// performance.now, which runs further ahead with each reload; animations then
+// start that much late, and a closed sheet stays for seconds. Call it before goto.
+export async function fixDate(page: Page, date: Date) {
+  await page.addInitScript((at) => {
+    const Real = Date;
+    window.Date = class extends Real {
+      constructor(...given: unknown[]) {
+        if (given.length) super(...(given as [number]));
+        else super(at);
+      }
+      static now() {
+        return at;
+      }
+    } as DateConstructor;
+  }, date.getTime());
+}
 // Reloads soon after something was closed. Closing it takes one step back in the
 // browser's history, and Chrome abandons a reload (ERR_ABORTED) when that step
 // lands while the reload is still loading. A person would press reload again.
@@ -75,6 +91,7 @@ export async function reload(page: Page) {
   }
 }
 
+// Browser-only network fixtures. Nothing here is imported by the app.
 export async function mockSupabase(
   page: Page,
   options: {

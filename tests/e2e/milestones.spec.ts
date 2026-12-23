@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { mockSupabase, reload } from "./supabase-fixture";
+import { fixDate, mockSupabase, reload } from "./supabase-fixture";
 import {
   PRAYERS,
   shiftDate,
@@ -23,7 +23,7 @@ function setRecords(state: State, records: RecordItem[]) {
     for (const m of c.members) if (m.id === ME) m.records = records;
 }
 async function start(page: Page, records?: RecordItem[], rich = false) {
-  await page.clock.setFixedTime(new Date(TODAY + "T11:50:00Z"));
+  await fixDate(page, new Date(TODAY + "T11:50:00Z"));
   const state = await mockSupabase(page, { rich });
   if (records) setRecords(state, records);
   return state;

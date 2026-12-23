@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { mockSupabase, reload } from "./supabase-fixture";
+import { fixDate, mockSupabase, reload } from "./supabase-fixture";
 import { E2E_ORIGIN } from "./origin";
 
 test("old demo data is discarded and visitors must sign in", async ({
@@ -38,7 +38,7 @@ test("new account starts empty, persists its first prayer, and clears on sign-ou
   page,
 }) => {
   const state = await mockSupabase(page, { populated: false });
-  await page.clock.setFixedTime(new Date("2026-09-29T11:50:00Z"));
+  await fixDate(page, new Date("2026-09-29T11:50:00Z"));
   await page.goto("/");
   const setup = page.getByRole("dialog", { name: "Let’s set up your space" });
   await expect(setup).toBeVisible();
@@ -389,7 +389,7 @@ test("an iPhone browser tab is asked to add Saff to the Home Screen", async ({
       "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1",
   });
   const page = await context.newPage();
-  await page.clock.setFixedTime(new Date("2026-09-29T11:50:00Z"));
+  await fixDate(page, new Date("2026-09-29T11:50:00Z"));
   // Safari tabs have no Web Push; only the Home Screen app does.
   await page.addInitScript(() => {
     delete (window as { PushManager?: unknown }).PushManager;

@@ -1,8 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
-import { mockSupabase } from "./supabase-fixture";
+import { fixDate, mockSupabase } from "./supabase-fixture";
 
 test.beforeEach(async ({ page }) => {
-  await page.clock.setFixedTime(new Date("2026-09-29T11:50:00Z"));
+  await fixDate(page, new Date("2026-09-29T11:50:00Z"));
 });
 const nav = (page: Page) =>
   page.getByRole("navigation", { name: "Mobile navigation" });

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { PRAYERS, shiftDate, type Member } from "../../src/lib/domain";
-import { mockSupabase } from "./supabase-fixture";
+import { fixDate, mockSupabase } from "./supabase-fixture";
 
 // The member history page: someone else's, your own, and an empty one.
 type State = Awaited<ReturnType<typeof mockSupabase>>;
@@ -11,7 +11,7 @@ async function start(
 ) {
   const state = await mockSupabase(page, options);
   change?.(state);
-  await page.clock.setFixedTime(new Date("2026-09-29T11:50:00Z"));
+  await fixDate(page, new Date("2026-09-29T11:50:00Z"));
   await page.goto("/");
   return state;
 }

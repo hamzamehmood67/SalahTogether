@@ -1,12 +1,12 @@
 import { test, expect, type Page } from "@playwright/test";
 import type { Circle, Prayer } from "../../src/lib/domain";
-import { mockSupabase, reload, richHistory } from "./supabase-fixture";
+import { fixDate, mockSupabase, reload, richHistory } from "./supabase-fixture";
 import { E2E_ORIGIN } from "./origin";
 const TODAY = "2026-09-29";
 let state: Awaited<ReturnType<typeof mockSupabase>>;
 type Member = Circle["members"][number];
 test.beforeEach(async ({ page }) => {
-  await page.clock.setFixedTime(new Date("2026-09-29T11:50:00Z"));
+  await fixDate(page, new Date("2026-09-29T11:50:00Z"));
 });
 const circlesTab = (page: Page) =>
   page
@@ -193,7 +193,7 @@ test("gentle reminders reach only those who welcome them", async ({ page }) => {
   expect(state.nudges).toEqual([{ p_recipient: "member1", p_prayer: "asr" }]);
 });
 test("before Fajr the page stays with last night", async ({ page }) => {
-  await page.clock.setFixedTime(new Date("2026-09-28T22:10:00Z"));
+  await fixDate(page, new Date("2026-09-28T22:10:00Z"));
   state = await mockSupabase(page, { rich: true });
   // Nothing of the new day is recorded yet, and Yusuf's Isha is still missing.
   for (const m of state.circles[0].members)
