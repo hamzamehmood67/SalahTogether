@@ -238,7 +238,7 @@ export default function InsightsPage({
                 <SaffMarkKey />
                 <p className="ins-hint">
                   {kind === "year"
-                    ? "Choose a month to see its days."
+                    ? "Each number is the prayers recorded that month. Choose a month to see its days."
                     : "Open a day to add a prayer you forgot to record."}
                 </p>
               </>

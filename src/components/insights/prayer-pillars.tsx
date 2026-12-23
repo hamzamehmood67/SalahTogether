@@ -20,8 +20,14 @@ export function PrayerPillars({
   focus?: number;
   onFocus: (prayer?: number) => void;
 }) {
+  // Three-digit totals need a line of their own under each pillar.
+  const long = tally.byPrayer.some((p) => p.total > 99) && !days;
   return (
-    <div className="ins-pillars" role="group" aria-label={label}>
+    <div
+      className={"ins-pillars" + (long ? " long" : "")}
+      role="group"
+      aria-label={label}
+    >
       {PRAYERS.map((p, i) => {
         const { prayed, total } = tally.byPrayer[i];
         return (
