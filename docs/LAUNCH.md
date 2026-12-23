@@ -4,19 +4,21 @@ Steps the code cannot do for you, in priority order. The app on `main` already w
 
 ## P0: before announcing the new domain
 
-### 1. Apply the two new migrations (Supabase → SQL Editor)
+### 1. Apply the new migrations (Supabase → SQL Editor)
 
 Paste each file once, in this order. Never rerun a file that is already applied.
 
 1. `supabase/migrations/202612210001_abuse_limits.sql`: 10-character invite codes, join attempt limit, caps on circles, members and nudges, a 400-day floor on recorded prayers, and settings stored from known keys only.
 2. `supabase/migrations/202612210002_worker.sql`: reminder worker indexes, cleanup of old rows, a run lease, and expiry of stuck jobs.
+3. `supabase/migrations/202612230001_cheers.sql`: kind words between circle members. Optional: Saff hides them until this has run, and shows them the next time the app is opened. First have someone knowledgeable confirm the three phrases ("MashaAllah", "Barakallah" and "You are in my duas"), their short explanations and the Arabic.
 
 Check which are applied:
 
 ```sql
 select proname from pg_proc
-where proname in ('new_invite_code', 'try_worker_lease', 'cleanup_notifications');
--- 3 rows = both applied; 1 row (new_invite_code) = only the first.
+where proname in ('new_invite_code', 'try_worker_lease', 'cleanup_notifications', 'send_cheer');
+-- new_invite_code = the first is applied; try_worker_lease and cleanup_notifications = the second;
+-- send_cheer = the third.
 ```
 
 ### 2. Vercel environment variables (Project → Settings → Environment Variables → Production)
