@@ -79,8 +79,10 @@ export function takeAsked() {
   return id;
 }
 
-// The page tells the moment it has been opened, so the two never overlap.
+// The page tells the moment it is open, so the two never overlap.
+let pages = 0;
 const watching = new Set<() => void>();
+export const pageIsOpen = () => pages > 0;
 export function onPageOpened(listener: () => void) {
   watching.add(listener);
   return () => {
@@ -88,5 +90,9 @@ export function onPageOpened(listener: () => void) {
   };
 }
 export function pageOpened() {
+  pages++;
   for (const listener of watching) listener();
+  return () => {
+    pages--;
+  };
 }

@@ -75,8 +75,8 @@ export default function MilestonesPage({
     // What was reached since the last visit stays marked for this one.
     [fresh, setFresh] = useState<string[]>([]),
     [aim, setAim] = useState<string>();
+  useEffect(() => pageOpened(), []);
   useEffect(() => {
-    pageOpened();
     const asked = takeAsked();
     if (asked) setOpened(asked);
     const memory = userId && recall(userId);

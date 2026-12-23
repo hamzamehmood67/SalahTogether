@@ -255,6 +255,40 @@ test.describe("the moment", () => {
     await asr(page, "mark as prayed").click();
     await noMoment(page);
   });
+  test("leaves every other prayer in reach on a short phone", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await start(page, []);
+    await page.goto("/");
+    await today(page);
+    await settled(page);
+    // Scrolled down, the list ends right under the top of the screen.
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await asr(page, "mark as prayed").dispatchEvent("click");
+    await expect(moment(page)).toBeVisible();
+    const card = (await moment(page).boundingBox())!;
+    for (const prayer of ["Fajr", "Dhuhr"]) {
+      const row = (await page
+        .getByRole("button", { name: `${prayer}, mark as prayed`, exact: true })
+        .boundingBox())!;
+      expect(card.y + card.height).toBeLessThanOrEqual(row.y + row.height / 2);
+    }
+  });
+  test("leaves it to the milestones page when that opens first", async ({
+    page,
+  }) => {
+    await start(page, []);
+    await page.goto("/");
+    await today(page);
+    await settled(page);
+    await asr(page, "mark as prayed").click();
+    await openPage(page);
+    await noMoment(page);
+    await expect(
+      page.getByRole("button", { name: /^First step, reached/ }),
+    ).toBeVisible();
+  });
   test("goes if the prayer is unmarked while it shows", async ({ page }) => {
     await start(page, []);
     await page.goto("/");
