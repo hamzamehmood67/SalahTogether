@@ -649,10 +649,49 @@
   border-radius: 16px;
 }
 
-@media (max-width: 359px) {
+/* On a short phone the card lies flat, so the prayers stay in reach. */
+@media (max-height: 820px) and (max-width: 1023px) {
   .mil-moment {
-    padding: 10px 14px 12px;
+    grid-template-columns: 76px minmax(0, 1fr);
+    justify-items: start;
+    column-gap: 14px;
+    padding: 10px 14px;
+    border-radius: 24px;
+    text-align: left;
   }
+  .mil-moment-art {
+    grid-row: 1 / span 3;
+    align-self: center;
+    width: 76px;
+    height: 76px;
+  }
+  .mil-moment-pillars > span {
+    width: 12px;
+    border-radius: 6px 6px 0 0;
+  }
+  .mil-moment-medal svg {
+    width: 72px;
+    height: 72px;
+  }
+  .mil-moment h2 {
+    margin-top: 0;
+    font-size: 19px;
+  }
+  .mil-moment p {
+    margin-top: 2px;
+    font-size: 14px;
+    line-height: 1.35;
+  }
+  .mil-moment-actions {
+    grid-column: 1 / -1;
+    margin-top: 8px;
+  }
+  .mil-moment-actions .primary,
+  .mil-moment-actions .mil-quiet {
+    min-height: 44px;
+  }
+}
+@media (max-width: 359px) {
   .mil-next {
     padding: 20px 16px 16px;
   }
