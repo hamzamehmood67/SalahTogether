@@ -15,6 +15,12 @@ async function start(
   await page.goto("/");
   return state;
 }
+// The person's row on the circle page: the first design's button, or the row of
+// the page that replaces it.
+const memberRow = (page: Page, name: string) =>
+  page
+    .getByRole("button", { name: `View ${name} progress` })
+    .or(page.locator(".cir-person", { hasText: name }));
 async function openMember(page: Page, name: string) {
   const wide = (page.viewportSize()?.width ?? 0) >= 1024;
   await page
@@ -25,7 +31,7 @@ async function openMember(page: Page, name: string) {
     .getByRole("button", { name: "Circles", exact: true })
     .click();
   await page.getByRole("button", { name: /^The Rahman Family/ }).click();
-  await page.getByRole("button", { name: `View ${name} progress` }).click();
+  await memberRow(page, name).click();
 }
 const member = (state: State, name: string) =>
   state.circles[0].members.find((m) => m.name === name) as Member;
@@ -79,9 +85,7 @@ test("someone's page says how today is going and sends one reminder", async ({
   ).toBeDisabled();
   expect(nudges).toBe(1);
   await page.getByRole("button", { name: "Back to The Rahman Family" }).click();
-  await expect(
-    page.getByRole("button", { name: "View Ammi progress" }),
-  ).toBeVisible();
+  await expect(memberRow(page, "Ammi")).toBeVisible();
 });
 
 test("the calendar goes back to the first record and opens a day", async ({

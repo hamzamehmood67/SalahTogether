@@ -398,7 +398,7 @@ function milestone(id: string, over: Partial<Milestone> = {}): Milestone {
     glyph: "icoCoin",
     earned: true,
     ...over,
-  };
+  } as Milestone;
 }
 describe("milestones on the shelf", () => {
   const all = [
