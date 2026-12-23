@@ -292,6 +292,44 @@ test("the last seven days tell who prayed what", async ({ page }) => {
   await expect(day.getByRole("listitem").nth(2)).toHaveText("AsrNot recorded");
   await expect(day.getByRole("listitem").nth(4)).toHaveText("IshaNot yet");
 });
+test("the last seven days open on a day with something to tell", async ({
+  page,
+}) => {
+  state = await mockSupabase(page);
+  // Nobody recorded anything yesterday or the day before.
+  const kept = (r: { date: string }) =>
+    r.date !== "2026-09-28" && r.date !== "2026-09-27";
+  state.records = state.records.filter(kept);
+  for (const m of state.circles[0].members) m.records = m.records.filter(kept);
+  await openCircle(page);
+  const days = page.getByRole("group", { name: "Last seven days" });
+  await expect(
+    days.getByRole("button", { name: /^Saturday 26 September/ }),
+  ).toHaveAttribute("aria-pressed", "true");
+  // An empty day is one sentence, not five rows of nothing.
+  await days.getByRole("button", { name: /^Monday 28 September/ }).click();
+  const day = page.locator(".cir-day");
+  await expect(day).toContainText("No prayers were recorded that day.");
+  await expect(day.getByRole("listitem")).toHaveCount(0);
+});
+test("on a circle's first day the last seven days open on today", async ({
+  page,
+}) => {
+  state = await mockSupabase(page);
+  const first = (r: { date: string }) => r.date === "2026-09-29";
+  state.records = state.records.filter(first);
+  for (const m of state.circles[0].members) m.records = m.records.filter(first);
+  await openCircle(page);
+  await expect(
+    page
+      .getByRole("group", { name: "Last seven days" })
+      .getByRole("button", { name: /^Tuesday 29 September/ }),
+  ).toHaveAttribute("aria-pressed", "true");
+  const day = page.locator(".cir-day");
+  await expect(day.getByRole("heading")).toContainText("Today");
+  await expect(day).not.toContainText("Before anyone started recording");
+  await expect(day.getByRole("listitem")).toHaveCount(5);
+});
 test("the goal is honest about what a month can hold, and only the admin changes it", async ({
   page,
 }) => {
@@ -303,6 +341,8 @@ test("the goal is honest about what a month can hold, and only the admin changes
     ),
   ).toBeVisible();
   await page.getByRole("button", { name: "Change the goal" }).click();
+  // The suggested goal is already filled in.
+  await expect(page.getByLabel("Monthly prayer goal")).toHaveValue("270");
   await page.getByLabel("Monthly prayer goal").fill("80");
   await page.getByRole("button", { name: "Save goal" }).click();
   await expect(

@@ -9,7 +9,6 @@ import type {
   Settings,
 } from "@/lib/domain";
 import type { Cheers } from "@/lib/use-cheers";
-import type { ReferenceValues } from "./reference/types";
 
 export type Tab = "today" | "circles" | "insights" | "milestones";
 export interface PageProps {
@@ -34,8 +33,6 @@ export interface PageProps {
   // Taps still saving, as "fajr|2026-09-29".
   saving: string[];
   cheers: Cheers;
-  // Bindings of the generated screens, until each page draws itself.
-  legacy: ReferenceValues;
 }
 export interface NudgeControls {
   // Allowed by the member, for the current prayer, and not yet recorded.
@@ -53,7 +50,8 @@ export interface CirclePageProps extends PageProps {
   invite: () => void;
   // The circle's settings sheet: invites, goal, leave.
   openCircleSettings: () => void;
-  editGoal: () => void;
+  // Opens the goal sheet, filled in with `goal` when one is suggested.
+  editGoal: (goal?: number) => void;
 }
 export interface MemberPageProps extends PageProps {
   circle: Circle;

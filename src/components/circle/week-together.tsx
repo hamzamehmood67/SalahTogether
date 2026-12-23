@@ -25,9 +25,15 @@ export function WeekTogether({
     () => weekTogether(people, { today, begun }),
     [people, today, begun],
   );
-  // Yesterday is the latest whole day, so the picture explains itself.
+  // The latest whole day with something to tell, so the picture explains itself.
+  // On a circle's first day that is today: nobody had started before it.
   const [picked, setPicked] = useState("");
-  const chosen = days.find((d) => d.day === picked) ?? days[begun ? 5 : 6];
+  const whole = days.slice(0, begun ? 6 : 7);
+  const chosen =
+    days.find((d) => d.day === picked) ??
+    whole.findLast((d) => d.recorded) ??
+    days.findLast((d) => d.recorded) ??
+    whole[whole.length - 1];
   const total = days.reduce((n, d) => n + d.recorded, 0);
   return (
     <section className="cir-week">
@@ -88,13 +94,22 @@ function DayByName({
             })}
         <span>
           {day.of
-            ? day.day === today
-              ? `${plural(day.recorded, "prayer")} so far`
-              : `${day.recorded} of ${day.of} prayers`
+            ? !day.recorded
+              ? ""
+              : day.day === today
+                ? `${plural(day.recorded, "prayer")} so far`
+                : `${day.recorded} of ${day.of} prayers`
             : "Before anyone started recording"}
         </span>
       </h3>
-      {day.of > 0 && (
+      {day.of > 0 && !day.recorded && (
+        <p>
+          {day.day === today
+            ? "No prayers recorded yet today."
+            : "No prayers were recorded that day."}
+        </p>
+      )}
+      {day.recorded > 0 && (
         <ul>
           {day.prayers.map((by, i) => (
             <li key={i} data-none={!by.length}>

@@ -18,7 +18,7 @@ export function MonthGoal({
   circle: Circle;
   today: string;
   admin: boolean;
-  editGoal: () => void;
+  editGoal: (goal?: number) => void;
 }) {
   const m = useMemo(
     () => monthTogether(people, circle.goal, today),
@@ -82,7 +82,7 @@ export function MonthGoal({
         <button
           type="button"
           className={reachable ? "cir-link" : "cir-button"}
-          onClick={editGoal}
+          onClick={() => editGoal(m.suggested || undefined)}
         >
           Change the goal
         </button>
