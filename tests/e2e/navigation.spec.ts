@@ -62,6 +62,46 @@ test("back closes a sheet and keeps the page under it", async ({ page }) => {
   await expect(current(page)).toHaveText("Circles");
 });
 
+test("back closes a sheet that a page opened itself", async ({ page }) => {
+  await mockSupabase(page);
+  await page.goto("/");
+  await nav(page).getByRole("button", { name: "Milestones" }).click();
+  const next = page.getByRole("button", { name: /^This leads to/ });
+  await next.click();
+  const sheet = page.getByRole("dialog");
+  await expect(sheet).toBeVisible();
+  await depth(page).toBe(2);
+  await page.goBack();
+  await expect(sheet).toHaveCount(0);
+  await expect(current(page)).toHaveText("Milestones");
+  await depth(page).toBe(1);
+  // Closed with its own button, it leaves nothing to press through.
+  await next.click();
+  await depth(page).toBe(2);
+  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(sheet).toHaveCount(0);
+  await depth(page).toBe(1);
+  await page.goBack();
+  await expect(current(page)).toHaveText("Today");
+});
+
+test("a page's sheet that leads to another tab leaves one step back", async ({
+  page,
+}) => {
+  const state = await mockSupabase(page);
+  state.circles = [];
+  await page.goto("/");
+  await nav(page).getByRole("button", { name: "Milestones" }).click();
+  await page.getByRole("button", { name: /^With your circle/ }).click();
+  await depth(page).toBe(2);
+  await page.getByRole("button", { name: "Open Circles" }).click();
+  await expect(current(page)).toHaveText("Circles");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await depth(page).toBe(1);
+  await page.goBack();
+  await expect(current(page)).toHaveText("Today");
+});
+
 test("closing things in the app leaves no extra back presses", async ({
   page,
 }) => {
@@ -139,6 +179,27 @@ test("back works after an emailed sign-in link", async ({ page }) => {
   await page.goto(
     `/#access_token=${token}&refresh_token=test-refresh&expires_in=3600&expires_at=2147483647&token_type=bearer&type=magiclink`,
   );
+  await expect(current(page)).toHaveText("Today");
+  await expect.poll(() => new URL(page.url()).hash).toBe("");
+  await mark(page);
+  await nav(page).getByRole("button", { name: "Circles" }).click();
+  await backToTheList(page);
+});
+
+test("back works when a link's hash is cleared as the page starts", async ({
+  page,
+}) => {
+  await mockSupabase(page);
+  // Supabase clears a sign-in link's hash whenever it is done with it. The worst
+  // moment is right after Next.js has written its state: before any effect.
+  await page.addInitScript(() => {
+    const write = history.replaceState;
+    history.replaceState = function (...entry) {
+      write.apply(this, entry);
+      if (location.hash) queueMicrotask(() => (location.hash = ""));
+    };
+  });
+  await page.goto("/#sign-in-link");
   await expect(current(page)).toHaveText("Today");
   await expect.poll(() => new URL(page.url()).hash).toBe("");
   await mark(page);

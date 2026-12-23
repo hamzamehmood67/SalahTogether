@@ -28,10 +28,10 @@ export default function DeleteAccount() {
       <h2>What is deleted</h2>
       <p>
         Your profile, email address, name, location settings, prayer records,
-        circle memberships, notification settings and device registrations are
-        deleted straight away. Circles you own pass to their longest-standing
-        member, and circles with no other members are deleted. Nudges you sent
-        stay on record without your name.
+        circle memberships, kind words you sent or received, notification
+        settings and device registrations are deleted straight away. Circles you
+        own pass to their longest-standing member, and circles with no other
+        members are deleted. Nudges you sent stay on record without your name.
       </p>
       <p>
         Copies in our database provider’s backups expire on that provider’s
