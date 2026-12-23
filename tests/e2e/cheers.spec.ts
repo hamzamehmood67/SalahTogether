@@ -242,6 +242,103 @@ test("a failed refresh keeps the kind words on screen", async ({ page }) => {
   await expect(page.getByText(/offline|went wrong/)).toHaveCount(0);
 });
 
+test("a first load that fails is tried again the same visit", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date("2026-09-29T11:50:00Z"));
+  const state = await mockSupabase(page);
+  state.cheers.received = [receivedCheer("member1", "dua")];
+  let failing = true,
+    refused = 0;
+  await page.route("**/rpc/get_cheers", (route) => {
+    if (!failing) return route.fallback();
+    refused++;
+    // Once without a connection, then with a server fault.
+    return refused === 1
+      ? route.abort("internetdisconnected")
+      : route.fulfill({ status: 500, json: { message: "Try later" } });
+  });
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Yusuf" })).toBeVisible();
+  await tab(page, "Circles");
+  const online = () =>
+    page.evaluate(() => window.dispatchEvent(new Event("online")));
+  await online();
+  await expect.poll(() => refused).toBeGreaterThan(1);
+  await expect(inbox(page)).toHaveCount(0);
+  await expect(page.getByText(/offline|went wrong/)).toHaveCount(0);
+  failing = false;
+  await online();
+  await expect(inbox(page)).toContainText("Ammi said “You are in my duas”.");
+});
+
+test("an answer meant for the last account never shows in the next one", async ({
+  page,
+}) => {
+  // Hold every answer back until the test lets it go.
+  const held: (() => void)[] = [];
+  const state = await start(page, {}, (state) => {
+    state.cheers.received = [receivedCheer("member1", "dua")];
+  });
+  await tab(page, "Circles");
+  await expect(inbox(page)).toBeVisible();
+  await page.route("**/rpc/get_cheers", async (route) => {
+    const words = [...state.cheers.received];
+    await new Promise<void>((go) => held.push(go));
+    await route
+      .fulfill({ json: { today: "2026-09-29", received: words, sent: [] } })
+      .catch(() => {});
+  });
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  await expect.poll(() => held.length).toBe(1);
+  await tab(page, "Today");
+  await page.getByRole("button", { name: "Lahore, PK" }).click();
+  await page.getByRole("button", { name: "Calculation settings" }).click();
+  await page.getByRole("button", { name: "Sign out" }).click();
+  // Someone else signs in on the same phone, and nobody has written to them.
+  state.cheers.received = [];
+  await page.route("**/auth/v1/verify", (route) => {
+    const encode = (value: object) =>
+      Buffer.from(JSON.stringify(value)).toString("base64url");
+    const other = {
+      id: "22222222-2222-4222-8222-222222222222",
+      aud: "authenticated",
+      role: "authenticated",
+    };
+    return route.fulfill({
+      json: {
+        access_token: [
+          encode({ alg: "HS256", typ: "JWT" }),
+          encode({ sub: other.id, exp: 2147483647, role: other.role }),
+          "test-signature",
+        ].join("."),
+        token_type: "bearer",
+        expires_in: 3600,
+        expires_at: 2147483647,
+        refresh_token: "test-refresh",
+        user: other,
+      },
+    });
+  });
+  await page.getByRole("button", { name: "Continue individually" }).click();
+  await page.getByLabel("Email address").fill("other@example.com");
+  await page.keyboard.press("Enter");
+  await page.getByLabel(/code/i).fill("123456");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { name: "Yusuf" })).toBeVisible();
+  await page.getByRole("button", { name: "Not now" }).click();
+  await tab(page, "Circles");
+  await expect.poll(() => held.length).toBeGreaterThan(1);
+  await expect(inbox(page)).toHaveCount(0);
+  // The first account's answer arrives now, before the second one's.
+  held[0]();
+  await page.waitForTimeout(300);
+  await expect(inbox(page)).toHaveCount(0);
+  held.slice(1).forEach((go) => go());
+  await page.waitForTimeout(300);
+  await expect(inbox(page)).toHaveCount(0);
+});
+
 test("long names and the words fit a 320px phone", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await start(page, { rich: true }, (state) => {
