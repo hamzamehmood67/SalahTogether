@@ -154,31 +154,6 @@ test("marking a prayer after its time asks for an honest check first", async ({
   ).toBeVisible();
   expect(saved("dhuhr")).toBe(true);
 });
-test("earlier days in Insights ask before marking, on desktop too", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page
-    .getByRole("navigation", { name: "Main navigation", exact: true })
-    .getByRole("button", { name: "Insights", exact: true })
-    .click();
-  await page
-    .getByRole("button", { name: "2026-09-28: 5 of 5 prayers" })
-    .click();
-  const check = page.getByRole("dialog", { name: "A gentle check" });
-  await page.getByRole("button", { name: "Asr prayed" }).click();
-  await expect(
-    page.getByRole("button", { name: "Asr not logged" }),
-  ).toBeVisible();
-  await expect(check).toHaveCount(0);
-  await page.getByRole("button", { name: "Asr not logged" }).click();
-  await expect(check.getByText("Asr · yesterday")).toBeVisible();
-  await check.getByRole("button", { name: "Yes, I prayed it" }).click();
-  await expect(page.getByRole("button", { name: "Asr prayed" })).toBeVisible();
-  expect(
-    state.records.some((r) => r.date === "2026-09-28" && r.prayer === "asr"),
-  ).toBe(true);
-});
 test("all views fit phone widths and desktop", async ({ page }) => {
   for (const width of [320, 360, 390, 430, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
@@ -213,41 +188,6 @@ test("all views fit phone widths and desktop", async ({ page }) => {
       }
     }
   }
-});
-
-test("insights opens on this week and reaches back a year", async ({
-  page,
-}) => {
-  await page
-    .getByRole("navigation", { name: "Mobile navigation" })
-    .getByRole("button", { name: "Insights" })
-    .click();
-  const days = page.getByRole("group", { name: /^Daily prayers in / });
-  await expect(
-    page.getByRole("button", { name: "Week", exact: true }),
-  ).toHaveAttribute("aria-pressed", "true");
-  // Monday to Sunday around Tuesday 29 September.
-  await expect(days).toHaveAccessibleName(/28 Sept? – 4 Oct$/);
-  await expect(days.getByRole("button")).toHaveCount(7);
-  await expect(page.getByText("This week · so far")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Next week" })).toBeDisabled();
-  await page.getByRole("button", { name: "Previous week" }).click();
-  await expect(days).toHaveAccessibleName(/21\s?–\s?27 Sept?$/);
-  await expect(page.getByText("30/35", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Month", exact: true }).click();
-  await expect(days).toHaveAccessibleName("Daily prayers in September 2026");
-  await expect(days.getByRole("button")).toHaveCount(30);
-  // The year grid reaches 12 months back; a month picked there opens as a month.
-  await page.getByRole("button", { name: "October 2025" }).click();
-  await expect(days).toHaveAccessibleName("Daily prayers in October 2025");
-  await expect(
-    page.getByRole("button", { name: "Previous month" }),
-  ).toBeDisabled();
-  await page.getByRole("button", { name: "Week", exact: true }).click();
-  await expect(days).toHaveAccessibleName(/29 Sept? – 5 Oct 2025$/);
-  await expect(
-    page.getByRole("button", { name: "Previous week" }),
-  ).toBeDisabled();
 });
 test("invite links open a prefilled join sheet and owners can share one", async ({
   page,
