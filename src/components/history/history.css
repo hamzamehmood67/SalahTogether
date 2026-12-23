@@ -94,7 +94,7 @@
 .month-calendar-day:disabled {
   opacity: 0.45;
 }
-.day-prayers {
+.prayers-of-day {
   display: grid;
   gap: 8px;
   margin: 0;
