@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { SaffAnalytics } from "@/components/analytics";
 import { COMPANY, SITE_URL } from "@/lib/site";
 import "./globals.css";
 import "@/components/reference/fonts.css";
@@ -53,7 +54,10 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        {children}
+        <SaffAnalytics />
+      </body>
     </html>
   );
 }
