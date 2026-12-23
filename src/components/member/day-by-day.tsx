@@ -4,7 +4,13 @@
 import { useEffect, useMemo, useRef } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { shiftDate } from "@/lib/domain";
-import { dueOn, formatDay, relativeDay, type DayIndex } from "@/lib/history";
+import {
+  firstDay,
+  dueOn,
+  formatDay,
+  relativeDay,
+  type DayIndex,
+} from "@/lib/history";
 import {
   dayLine,
   dayNotes,
@@ -61,6 +67,7 @@ export function DayByDay({
         block: "nearest",
       });
   }, [day, jump, still]);
+  const first = firstDay(index);
   const dayDue = day === today ? due : dueOn(day ?? today, today, 0);
   return (
     <section className="mem-days">
@@ -81,6 +88,7 @@ export function DayByDay({
           month={month}
           today={today}
           openToday={due ?? 0}
+          since={first}
           selected={day ?? undefined}
           onSelect={(d) => onDay(d === day ? null : d)}
           onMonth={onMonth}
@@ -110,7 +118,13 @@ export function DayByDay({
                   <p key={note}>{note}</p>
                 ),
               )}
-              <PillarRow index={index} day={day} due={dayDue} small />
+              <PillarRow
+                index={index}
+                day={day}
+                due={dayDue}
+                quiet={!!first && day < first}
+                small
+              />
             </motion.div>
           ) : (
             <>

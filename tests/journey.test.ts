@@ -258,7 +258,11 @@ describe("months", () => {
 
 describe("one day", () => {
   it("names what was prayed, what is not recorded and what is not yet", () => {
-    const index = read(only(today, "fajr", "dhuhr"), full("2026-09-28"));
+    const index = read(
+      only(today, "fajr", "dhuhr"),
+      full("2026-09-28"),
+      only("2026-09-26", "asr"),
+    );
     expect(dayLine(index, "2026-09-28", 5)).toBe(
       "A full day: all five prayed.",
     );
@@ -267,6 +271,9 @@ describe("one day", () => {
     );
     expect(dayLine(index, "2026-09-27", 5)).toBe(
       "Nothing recorded for this day.",
+    );
+    expect(dayLine(index, "2026-09-25", 5)).toBe(
+      "Before the first recorded prayer.",
     );
     // Before Fajr.
     expect(dayLine(read(), today, 0)).toBe(

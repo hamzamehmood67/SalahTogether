@@ -129,6 +129,12 @@ test("the calendar goes back to the first record and opens a day", async ({
   await expect(
     page.getByText("This is where Ammi’s journey here started."),
   ).toBeVisible();
+  await calendar(page)
+    .getByRole("button", { name: /\b1 June/ })
+    .click();
+  await expect(
+    page.getByText("Before the first recorded prayer."),
+  ).toBeVisible();
   // Looking never changes anything.
   await expect(
     page.getByRole("button", { name: /mark as prayed/ }),

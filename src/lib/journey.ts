@@ -292,6 +292,8 @@ export function monthLine(m: MonthSummary, today: string): Line {
 export function dayLine(index: DayIndex, day: string, due: number | null) {
   const done = prayerNames((p) => prayedOn(index, day, p));
   if (done.length === PRAYERS.length) return "A full day: all five prayed.";
+  // Nobody was recording yet, so nothing is missing from it.
+  if (day < (firstDay(index) ?? "")) return "Before the first recorded prayer.";
   const rest = NAMES.filter((n) => !done.includes(n));
   const parts = done.length ? [listWords(done) + " prayed."] : [];
   if (due === null)
