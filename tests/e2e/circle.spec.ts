@@ -372,6 +372,9 @@ test("a new circle opens on its open places, ready to invite", async ({
   await expect(
     page.getByRole("heading", { name: "Everyone today" }),
   ).toHaveCount(0);
+  // Your own day is still there, and leads to your history.
+  await page.getByRole("button", { name: /^View Yusuf progress\. / }).click();
+  await page.getByRole("button", { name: "Back to Our little circle" }).click();
   await page.getByRole("button", { name: "Invite your people" }).click();
   await expect(page.getByLabel("Invite link")).toHaveText(
     `${E2E_ORIGIN}/join/NEWCODE1`,

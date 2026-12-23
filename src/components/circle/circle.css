@@ -660,6 +660,9 @@
 }
 
 /* A circle of one */
+.cir-alone + .cir-people {
+  margin-top: 40px;
+}
 .cir-promise {
   display: grid;
   gap: 10px;

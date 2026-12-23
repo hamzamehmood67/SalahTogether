@@ -49,7 +49,10 @@ export default function CirclePage(props: CirclePageProps) {
         </button>
       </header>
       {alone ? (
-        <Alone {...props} />
+        <>
+          <Alone {...props} />
+          <PeopleList {...props} people={people} clock={clock} />
+        </>
       ) : (
         <>
           <CircleNow {...props} people={people} clock={clock} />

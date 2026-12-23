@@ -30,14 +30,26 @@ export function PeopleList({
   "cheers" | "notify" | "openMember"
 >) {
   const [all, setAll] = useState(false);
-  const shown = all ? people : people.slice(0, FIRST);
+  const shown = all ? people : people.slice(0, FIRST),
+    alone = people.length < 2,
+    yesterday = inView(clock).lastNight;
   return (
     <section className="cir-people">
       <h2>
-        {inView(clock).lastNight ? "Everyone yesterday" : "Everyone today"}
+        {alone
+          ? yesterday
+            ? "Your day yesterday"
+            : "Your day so far"
+          : yesterday
+            ? "Everyone yesterday"
+            : "Everyone today"}
       </h2>
-      <p className="cir-hint">Choose a person to see their days.</p>
-      <ul data-cheers={cheers.available}>
+      <p className="cir-hint">
+        {alone
+          ? "People who join can see this, and the days before it."
+          : "Choose a person to see their days."}
+      </p>
+      <ul data-cheers={cheers.available && !alone}>
         {shown.map((person) => {
           const { member, you } = person,
             day = dayOf(person, clock),
