@@ -411,11 +411,20 @@ test.describe("the moment", () => {
     await page.goto("/");
     await today(page);
     await settled(page);
-    await asr(page, "mark as prayed").click();
-    // Dhuhr's time has passed, so marking it opens the honesty check.
-    await page
-      .getByRole("button", { name: "Dhuhr, mark as prayed", exact: true })
-      .click();
+    // Dhuhr's time has passed, so marking it opens the honesty check. Both taps
+    // happen in the page, 200 ms apart: a slow machine could otherwise take
+    // longer over the second than the moment waits.
+    await page.evaluate(async () => {
+      const tap = (prayer: string) =>
+        document
+          .querySelector<HTMLElement>(
+            `button[aria-label="${prayer}, mark as prayed"]`,
+          )!
+          .click();
+      tap("Asr");
+      await new Promise((done) => setTimeout(done, 200));
+      tap("Dhuhr");
+    });
     const check = page.getByRole("dialog", { name: "A gentle check" });
     await expect(check).toBeVisible();
     await noMoment(page);
