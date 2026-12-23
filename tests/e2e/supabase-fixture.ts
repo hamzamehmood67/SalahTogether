@@ -10,6 +10,39 @@ import {
 export const AUTH_KEY = "sb-saff-test-auth-token";
 export const NOTIFY_LATER_KEY = "saff-notify-later:";
 const id = "11111111-1111-4111-8111-111111111111";
+// Steady but human: Fajr is missed most, some days are partial, and a few are
+// empty. Deterministic, so screenshots and counts never change between runs.
+export function richHistory(seed: number, days = 120): RecordItem[] {
+  const today = "2026-09-29";
+  return Array.from({ length: days }, (_, ago) =>
+    PRAYERS.filter((_, p) => {
+      // Asr is current on the frozen clock, so later prayers cannot be recorded.
+      if (ago === 0 && p > 1) return false;
+      if (ago < 9 && seed === 1) return true;
+      const roll = (ago * 37 + p * 53 + seed * 71 + ago * p * 11) % 100;
+      if ((ago + seed * 5) % 23 === 0) return false;
+      return roll >= [38, 12, 18, 6, 14][p];
+    }).map((prayer) => ({ date: shiftDate(today, -ago), prayer })),
+  ).flat();
+}
+const RICH_MEMBERS: Circle["members"] = [
+  {
+    id: "member2",
+    name: "Abdur-Rahman Siddiqui",
+    records: richHistory(2),
+    nudges: true,
+    gender: "male",
+  },
+  {
+    id: "member3",
+    name: "Hafsa",
+    records: richHistory(3, 40).filter((r) => r.date !== "2026-09-29"),
+    nudges: false,
+    gender: "female",
+  },
+  // Joined today: no history at all.
+  { id: "member4", name: "Bilal", records: [], nudges: true, gender: null },
+];
 // Browser-only network fixtures. Nothing here is imported by the app.
 export async function mockSupabase(
   page: Page,
@@ -23,17 +56,22 @@ export async function mockSupabase(
     characterPrompt?: boolean;
     // Answer sign-in emails like a project that hit its hourly email cap.
     emailLimit?: boolean;
+    // Four months of uneven history and a circle of five, for pages that read
+    // patterns out of it.
+    rich?: boolean;
   } = {},
 ) {
   const populated = options.populated ?? true;
-  const records: RecordItem[] = populated
-    ? Array.from({ length: 8 }, (_, day) =>
-        (day ? PRAYERS : PRAYERS.slice(0, 2)).map((prayer) => ({
-          date: shiftDate("2026-09-29", -day),
-          prayer,
-        })),
-      ).flat()
-    : [];
+  const records: RecordItem[] = options.rich
+    ? richHistory(1)
+    : populated
+      ? Array.from({ length: 8 }, (_, day) =>
+          (day ? PRAYERS : PRAYERS.slice(0, 2)).map((prayer) => ({
+            date: shiftDate("2026-09-29", -day),
+            prayer,
+          })),
+        ).flat()
+      : [];
   const state = {
     settings: {
       ...DEFAULT_SETTINGS,
@@ -62,6 +100,7 @@ export async function mockSupabase(
                 nudges: true,
                 gender: "female",
               },
+              ...(options.rich ? RICH_MEMBERS : []),
             ],
           },
         ]
