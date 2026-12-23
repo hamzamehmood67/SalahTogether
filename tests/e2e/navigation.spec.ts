@@ -85,6 +85,23 @@ test("back closes a sheet that a page opened itself", async ({ page }) => {
   await expect(current(page)).toHaveText("Today");
 });
 
+test("a page's sheet that leads to another tab leaves one step back", async ({
+  page,
+}) => {
+  const state = await mockSupabase(page);
+  state.circles = [];
+  await page.goto("/");
+  await nav(page).getByRole("button", { name: "Milestones" }).click();
+  await page.getByRole("button", { name: /^With your circle/ }).click();
+  await depth(page).toBe(2);
+  await page.getByRole("button", { name: "Open Circles" }).click();
+  await expect(current(page)).toHaveText("Circles");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await depth(page).toBe(1);
+  await page.goBack();
+  await expect(current(page)).toHaveText("Today");
+});
+
 test("closing things in the app leaves no extra back presses", async ({
   page,
 }) => {

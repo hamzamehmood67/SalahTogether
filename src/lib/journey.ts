@@ -356,7 +356,12 @@ export function togetherLines(
   const both = bothFull(mine, theirs),
     thisMonth = today.slice(0, 7),
     lastMonth = shiftMonth(thisMonth, -1);
-  const run: Run | null = currentRun(both, today);
+  // For hours each day one of you can still be on yesterday; a day only one of
+  // you has begun does not end what you share.
+  const run: Run | null = currentRun(
+    both,
+    theirToday < today ? theirToday : today,
+  );
   if (run && run.length > 1)
     lines.push({
       id: "run",

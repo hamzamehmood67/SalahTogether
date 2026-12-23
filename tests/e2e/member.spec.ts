@@ -44,16 +44,7 @@ const calendar = (page: Page) =>
 test("someone's page says how today is going and sends one reminder", async ({
   page,
 }) => {
-  await start(page, { rich: true });
-  let nudges = 0;
-  await page.route("**/rest/v1/rpc/send_nudge", async (route) => {
-    nudges++;
-    expect(route.request().postDataJSON()).toEqual({
-      p_recipient: "member1",
-      p_prayer: "asr",
-    });
-    await route.fulfill({ status: 200, json: null });
-  });
+  const state = await start(page, { rich: true });
   await openMember(page, "Ammi");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Ammi’s journey",
@@ -86,7 +77,7 @@ test("someone's page says how today is going and sends one reminder", async ({
   await expect(
     page.getByRole("button", { name: "Reminder for Asr sent" }),
   ).toBeDisabled();
-  expect(nudges).toBe(1);
+  expect(state.nudges).toEqual([{ p_recipient: "member1", p_prayer: "asr" }]);
   await page.getByRole("button", { name: "Back to The Rahman Family" }).click();
   await expect(memberRow(page, "Ammi")).toBeVisible();
 });
@@ -192,7 +183,9 @@ test("your own page says who can see it and leads to Insights", async ({
     ),
   ).toBeVisible();
   await expect(
-    page.getByText(/your city and your reminders stay private/),
+    page.getByText(
+      /whether you accept gentle reminders, .* Your email and your city stay private\./,
+    ),
   ).toBeVisible();
   await expect(page.getByRole("button", { name: /reminder/ })).toHaveCount(0);
   await expect(

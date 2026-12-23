@@ -60,7 +60,7 @@ export function MonthGoal({
           : m.daysLeft === 0
             ? `Today is the last day of ${month}.`
             : m.reachOn
-              ? `On your recent pace you will get there around ${formatDay(m.reachOn, { day: "numeric", month: "long" })}.`
+              ? `On your recent pace you will get there ${m.reachOn === today ? "today" : "around " + formatDay(m.reachOn, { day: "numeric", month: "long" })}.`
               : `${plural(m.daysLeft, "day")} left. On your recent pace, ${month} will end at about ${count(about(m.projected))}.`}
       </p>
       {!reachable && (
@@ -69,8 +69,8 @@ export function MonthGoal({
             {m.state === "beyond"
               ? `Your goal is ${count(m.goal)}. With ${plural(people.length, "person", "people")}, every prayer of every day in ${month} comes to ${count(m.most)}, so it cannot be reached.`
               : `Your goal of ${count(m.goal)} is further than the days left in ${month} can take you.`}{" "}
-            {m.suggested
-              ? `Going by your last four weeks, about ${count(m.suggested)} a month would suit this circle.`
+            {admin && m.suggested
+              ? `Going by your recent pace, about ${count(m.suggested)} a month would suit this circle.`
               : m.state === "beyond"
                 ? "A smaller one would give you something to reach together."
                 : ""}

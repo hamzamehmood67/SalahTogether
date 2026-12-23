@@ -68,11 +68,11 @@ export default function Privacy() {
       <p>
         Your browser keeps your sign-in session, any invite you opened before
         signing in, whether we have already offered you notifications or asked
-        you to choose a character, which kind words and milestones you have
-        seen, and a milestone you chose to work towards, in local storage. Saff
-        has no advertising or tracking cookies, and we do not sell your data.
-        Our hosting and database providers may keep standard technical logs,
-        such as IP addresses, for security and operations.
+        you to choose a character, which kind words you have seen, and which
+        milestones it has shown you or you chose to work towards, in local
+        storage. Saff has no advertising or tracking cookies, and we do not sell
+        your data. Our hosting and database providers may keep standard
+        technical logs, such as IP addresses, for security and operations.
       </p>
       <p>
         To count visits and see which pages are used, Saff uses Vercel Web
