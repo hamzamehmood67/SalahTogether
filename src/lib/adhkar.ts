@@ -30,16 +30,36 @@ export interface Dhikr {
   arabic: string;
   transliteration?: string;
   translation?: string;
-  // Where it comes from, e.g. "Sahih al-Bukhari 6306".
-  source: string;
+  // Where it comes from, e.g. "Sahih al-Bukhari 6306". Left out until the
+  // owner supplies it; never filled in from memory.
+  source?: string;
   // How many times to say it, for a zikr with a counter.
   repeat?: number;
-  // A short line about its virtue or when to say it.
+  // About its virtue or when to say it. Line breaks are kept; a line that
+  // starts with "- " shows as a bullet.
   note?: string;
 }
 
 // The content. Ordered as it should appear within each occasion.
-export const ADHKAR: Dhikr[] = [];
+export const ADHKAR: Dhikr[] = [
+  {
+    id: "bismillah-la-hawla",
+    kind: "zikr",
+    occasions: ["anytime"],
+    title: "Daily Zikr",
+    arabic:
+      "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ الْعَلِيِّ الْعَظِيمِ",
+    transliteration:
+      "Bismillahir Rahmanir Raheem, La Hawla Wa La Quwwata Illa Billahil Aliyyil Azeem.",
+    repeat: 10,
+    note: [
+      "Holy Prophet Muhammad ﷺ said that whoever recites these words ten times every day:",
+      "- Becomes free from sins as on the day their mother gave birth to them.",
+      "- Is protected from seventy kinds of afflictions.",
+      "- Allah appoints seventy thousand angels to seek forgiveness for them.",
+    ].join("\n"),
+  },
+];
 
 // Entries of one kind, for one occasion or all of them.
 export function entriesFor(
@@ -78,9 +98,14 @@ export function checkAdhkar(list: Dhikr[]): string[] {
       if (!occasions.has(o)) problems.push(`${at}: unknown occasion "${o}".`);
     if (new Set(d.occasions).size !== d.occasions.length)
       problems.push(`${at}: an occasion is listed twice.`);
-    for (const field of ["title", "arabic", "source"] as const)
+    for (const field of ["title", "arabic"] as const)
       if (!d[field].trim()) problems.push(`${at}: the ${field} is empty.`);
-    for (const field of ["transliteration", "translation", "note"] as const)
+    for (const field of [
+      "transliteration",
+      "translation",
+      "source",
+      "note",
+    ] as const)
       if (d[field] !== undefined && !d[field].trim())
         problems.push(`${at}: the ${field} is empty; leave it out instead.`);
     if (d.repeat !== undefined && !(Number.isInteger(d.repeat) && d.repeat > 0))

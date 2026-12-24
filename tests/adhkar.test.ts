@@ -63,6 +63,17 @@ describe("checkAdhkar", () => {
   });
 });
 
+describe("optional fields", () => {
+  it("may be left out, but not left empty", () => {
+    const bare = sample({ id: "bare" });
+    delete bare.source;
+    expect(checkAdhkar([bare])).toEqual([]);
+    expect(checkAdhkar([sample({ id: "e", source: " " })])).toEqual([
+      "Entry 1 (e): the source is empty; leave it out instead.",
+    ]);
+  });
+});
+
 describe("grouping", () => {
   it("filters by kind and occasion", () => {
     expect(entriesFor(list, "zikr", null).map((d) => d.id)).toEqual(["a", "b"]);
