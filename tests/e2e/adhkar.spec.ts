@@ -26,9 +26,29 @@ test("Today's Zikr button opens Zikr & Duas, and back returns to Today", async (
   await depth(page).toBe(0);
 });
 
-test("Zikr and Duas switch, and say so while there is no content", async ({
+test("a zikr counts to its repeat, keeps the day's count and starts again", async ({
   page,
 }) => {
+  await mockSupabase(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Zikr & Duas" }).click();
+  await expect(
+    page.getByText("Allah appoints seventy thousand angels"),
+  ).toBeVisible();
+  const count = page.getByRole("button", { name: /^Count Daily Zikr/ });
+  await expect(count).toHaveAccessibleName("Count Daily Zikr: 0 of 10");
+  for (let i = 0; i < 10; i++) await count.click();
+  await expect(count).toHaveAccessibleName("Count Daily Zikr: 10 of 10, done");
+  await expect(count).toBeDisabled();
+  // The day's count is still there after a reload.
+  await page.reload();
+  await page.getByRole("button", { name: "Zikr & Duas" }).click();
+  await expect(count).toHaveAccessibleName("Count Daily Zikr: 10 of 10, done");
+  await page.getByRole("button", { name: "Start Daily Zikr again" }).click();
+  await expect(count).toHaveAccessibleName("Count Daily Zikr: 0 of 10");
+});
+
+test("Duas say so while there are none", async ({ page }) => {
   await mockSupabase(page);
   await page.goto("/");
   await page.getByRole("button", { name: "Zikr & Duas" }).click();
@@ -37,7 +57,6 @@ test("Zikr and Duas switch, and say so while there is no content", async ({
     "aria-pressed",
     "true",
   );
-  await expect(page.getByText("Zikr are being added.")).toBeVisible();
   await show.getByRole("button", { name: "Duas" }).click();
   await expect(page.getByText("Duas are being added.")).toBeVisible();
 });

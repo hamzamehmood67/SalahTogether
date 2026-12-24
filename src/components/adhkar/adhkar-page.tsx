@@ -126,11 +126,15 @@ function Entry({
       </p>
       {d.transliteration && <p className="adh-translit">{d.transliteration}</p>}
       {d.translation && <p className="adh-translation">{d.translation}</p>}
-      {d.note && <p className="adh-note">{d.note}</p>}
-      <div className="adh-foot">
-        <span className="adh-source">{d.source}</span>
-        {d.repeat && !counted && <span className="adh-times">{d.repeat}×</span>}
-      </div>
+      {d.note && <Note text={d.note} />}
+      {(d.source || (d.repeat && !counted)) && (
+        <div className="adh-foot">
+          <span className="adh-source">{d.source}</span>
+          {d.repeat && !counted && (
+            <span className="adh-times">{d.repeat}×</span>
+          )}
+        </div>
+      )}
       {counted && (
         <div className="adh-counter">
           <button
@@ -162,4 +166,51 @@ function Entry({
       )}
     </li>
   );
+}
+
+// A note's lines; those that start with "- " become a list.
+function Note({ text }: { text: string }) {
+  const blocks: (string | string[])[] = [];
+  for (const line of text.split("\n")) {
+    const item = line.startsWith("- ") ? line.slice(2) : null;
+    const last = blocks[blocks.length - 1];
+    if (item === null) blocks.push(line);
+    else if (Array.isArray(last)) last.push(item);
+    else blocks.push([item]);
+  }
+  return (
+    <div className="adh-note">
+      {blocks.map((b, i) =>
+        Array.isArray(b) ? (
+          <ul key={i}>
+            {b.map((item, j) => (
+              <li key={j}>
+                <Salawat text={item} />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p key={i}>
+            <Salawat text={b} />
+          </p>
+        ),
+      )}
+    </div>
+  );
+}
+
+// ﷺ is one tall glyph in most fonts; set it in Amiri at the line's height so
+// it does not run into the lines around it.
+function Salawat({ text }: { text: string }) {
+  const parts = text.split("ﷺ");
+  return parts.map((part, i) => (
+    <span key={i}>
+      {part}
+      {i < parts.length - 1 && (
+        <span className="adh-salawat" aria-label="peace be upon him">
+          ﷺ
+        </span>
+      )}
+    </span>
+  ));
 }
