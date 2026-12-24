@@ -10,6 +10,7 @@ import "@/components/insights/insights.css";
 import "@/components/circle/circle.css";
 import "@/components/member/member.css";
 import "@/components/milestones/milestones.css";
+import "@/components/adhkar/adhkar.css";
 import "@/components/cheers.css";
 const description =
   "Five prayers. One row. Track your salah and grow together with the people you love.";

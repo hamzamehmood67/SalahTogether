@@ -1017,6 +1017,27 @@ small {
     flex-basis: 100%;
   }
 }
+/* Zikr & Duas sits beside Qibla; on phones narrower than the design's 390 px
+   it keeps only its icon, so location, Qibla, Zikr and your character still
+   share one line (its aria-label still names it). */
+@media (max-width: 389px) {
+  .adhkar-open > span {
+    padding: 0 9px;
+  }
+  .adhkar-open .adhkar-label {
+    display: none;
+  }
+}
+/* Narrower still, it ends the date's line instead. */
+@media (max-width: 359px) {
+  .reference-today .adhkar-open {
+    order: 3;
+    margin-left: auto;
+  }
+  .reference-today .today-date {
+    flex-basis: calc(100% - 56px);
+  }
+}
 /* Male / female choice: each option shows its character. */
 .character-choice {
   display: grid;

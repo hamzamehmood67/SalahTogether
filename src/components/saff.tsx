@@ -32,6 +32,7 @@ import {
   Share as ShareIcon,
   SquarePlus,
   Compass,
+  BookHeart,
 } from "lucide-react";
 import { useSaff } from "@/lib/use-saff";
 import { QiblaFinder } from "@/components/qibla";
@@ -92,6 +93,7 @@ import CirclePage from "./circle/circle-page";
 import MemberPage from "./member/member-page";
 import InsightsPage from "./insights/insights-page";
 import MilestonesPage from "./milestones/milestones-page";
+import AdhkarPage from "./adhkar/adhkar-page";
 import { MilestoneCelebration } from "./milestones/celebration";
 import WelcomeReference from "./reference/welcome";
 import type { ReferenceValues } from "./reference/types";
@@ -104,6 +106,7 @@ const TABS = [
   { id: "circles", label: "Circles", icon: Users },
   { id: "insights", label: "Insights", icon: ChartNoAxesColumnIncreasing },
   { id: "milestones", label: "Milestones", icon: Award },
+  { id: "adhkar", label: "Zikr & Duas", icon: BookHeart },
 ] as const;
 // Shown in turn on the honesty check for a prayer marked after its time.
 const HONESTY_REMINDERS = [
@@ -1016,8 +1019,9 @@ export default function Saff() {
           },
     streak: streak(records, today),
     streakLabel: streak(records, today) + "-day streak of all five prayers",
-    // The template's date slot also carries the Qibla button; globals.css
-    // lays both out in the location row (see .today-date and .qibla-open).
+    // The template's date slot also carries the Qibla and Zikr & Duas buttons;
+    // globals.css lays them out in the location row (see .today-date and
+    // .qibla-open).
     hijriDate: (
       <>
         <span className="today-date">
@@ -1036,6 +1040,16 @@ export default function Saff() {
           <span>
             <Compass size={15} aria-hidden="true" />
             Qibla
+          </span>
+        </button>
+        <button
+          className="qibla-open adhkar-open"
+          onClick={() => navigate("adhkar")}
+          aria-label="Zikr & Duas"
+        >
+          <span>
+            <BookHeart size={15} aria-hidden="true" />
+            <span className="adhkar-label">Zikr</span>
           </span>
         </button>
       </>
@@ -1371,6 +1385,8 @@ export default function Saff() {
           />
         ) : tab === "insights" ? (
           <InsightsPage {...page} />
+        ) : tab === "adhkar" ? (
+          <AdhkarPage {...page} />
         ) : (
           <MilestonesPage {...page} />
         )}
