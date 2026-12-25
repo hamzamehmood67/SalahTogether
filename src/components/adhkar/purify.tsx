@@ -1,14 +1,16 @@
 "use client";
-// The zikr's picture: your character behind a soft haze. Each count clears one
-// patch of it with a ripple of light and a few sparks; the last count leaves
+// The zikr's picture: your character behind a soft haze. Each count clears some
+// of it with a ripple of light and a few sparks; the last count leaves
 // the character glowing. 2D layers (glow, rays, haze, sparks) with a little
 // tilt and depth, so it reads as three-dimensional without a 3D library.
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { useState } from "react";
+import { motion, useReducedMotion } from "motion/react";
+import { hazeLeft } from "@/lib/adhkar";
 import type { Gender } from "@/lib/domain";
 import { characterArt } from "../ui";
 
 // Where the haze sits over the character, as % of the frame: [x, y, size].
-// Spread over face and shoulders; one patch clears per count.
+// Spread over face and shoulders; they clear in this order.
 const PATCHES: [number, number, number][] = [
   [50, 30, 34],
   [32, 46, 30],
@@ -42,10 +44,12 @@ export function Purify({
   const still = useReducedMotion();
   const p = Math.min(1, count / repeat);
   const done = count >= repeat;
-  // Patches to show: up to one per count, at most PATCHES.length; each count
-  // clears its share of them.
-  const patches = PATCHES.slice(0, Math.min(PATCHES.length, repeat));
-  const cleared = Math.floor(p * patches.length);
+  const haze = hazeLeft(count, repeat, PATCHES.length);
+  // Ripple and sparks answer a count made here, not one that was already saved
+  // when the page opened. Numbered, so that each count plays anew.
+  const [seen, setSeen] = useState({ count, burst: 0 });
+  if (seen.count !== count)
+    setSeen({ count, burst: count > seen.count ? seen.burst + 1 : 0 });
   return (
     <motion.button
       type="button"
@@ -80,40 +84,33 @@ export function Purify({
           style={{ backgroundImage: `url(${characterArt(gender)})` }}
         />
         <span className="adh-purify-haze">
-          <AnimatePresence>
-            {patches.map(
-              ([x, y, size], i) =>
-                i >= cleared && (
-                  <motion.span
-                    key={i}
-                    className="adh-purify-patch"
-                    style={{
-                      left: x + "%",
-                      top: y + "%",
-                      width: size + "%",
-                      height: size + "%",
-                    }}
-                    initial={false}
-                    exit={
-                      still
-                        ? { opacity: 0 }
-                        : {
-                            opacity: 0,
-                            scale: 1.6,
-                            y: -14,
-                            filter: "blur(10px)",
-                          }
+          {PATCHES.map(([x, y, size], i) => (
+            <motion.span
+              key={i}
+              className="adh-purify-patch"
+              style={{
+                left: x + "%",
+                top: y + "%",
+                width: size + "%",
+                height: size + "%",
+              }}
+              initial={false}
+              animate={
+                still
+                  ? { opacity: haze[i] }
+                  : {
+                      opacity: haze[i],
+                      scale: 1 + (1 - haze[i]) * 0.6,
+                      y: (haze[i] - 1) * 14,
                     }
-                    transition={{ duration: 0.7, ease: "easeOut" }}
-                  />
-                ),
-            )}
-          </AnimatePresence>
+              }
+              transition={{ duration: 0.7, ease: "easeOut" }}
+            />
+          ))}
         </span>
       </motion.span>
-      {/* One burst per count, keyed by it so each tap plays anew. */}
-      {!still && count > 0 && (
-        <span className="adh-purify-burst" key={count} aria-hidden="true">
+      {!still && seen.burst > 0 && (
+        <span className="adh-purify-burst" key={seen.burst} aria-hidden="true">
           <span className="adh-purify-ripple" />
           {Array.from({ length: done ? SPARKS * 2 : SPARKS }, (_, i) => {
             const n = done ? SPARKS * 2 : SPARKS;

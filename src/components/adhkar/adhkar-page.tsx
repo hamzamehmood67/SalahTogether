@@ -1,10 +1,8 @@
 "use client";
 // Zikr & Duas: remembrance through the day, by occasion. Text is in
 // src/lib/adhkar.ts; a zikr's count for the day stays on this device.
-import { useEffect, useState } from "react";
-import { createPortal } from "react-dom";
-import { AnimatePresence, motion } from "motion/react";
-import { Check, Info, RotateCcw } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Check, ChevronRight } from "lucide-react";
 import {
   ADHKAR,
   KINDS,
@@ -12,6 +10,7 @@ import {
   countUp,
   countsKey,
   entriesFor,
+  isCounted,
   occasionsWith,
   readCounts,
   resetCount,
@@ -21,11 +20,9 @@ import {
   type DhikrKind,
   type Occasion,
 } from "@/lib/adhkar";
-import type { Gender } from "@/lib/domain";
 import type { PageProps } from "../pages";
-import { Sheet } from "../ui";
-import { Purify } from "./purify";
 import { PageFrame } from "../tab-bar";
+import { ZikrView } from "./zikr-view";
 
 export default function AdhkarPage({
   userId,
@@ -39,6 +36,20 @@ export default function AdhkarPage({
   const [kind, setKind] = useState<DhikrKind>("zikr");
   const [occasion, setOccasion] = useState<Occasion | null>(null);
   const [counts, setCounts] = useState<Counts>({});
+  const [openId, setOpenId] = useState<string | null>(null);
+  const open = entries.find((d) => d.id === openId);
+  // Coming back to the list: the same place, with the focus on the entry left.
+  const left = useRef<{ id: string; scroll: number } | null>(null);
+  useLayoutEffect(() => {
+    if (openId) window.scrollTo({ top: 0 });
+    else if (left.current) {
+      document
+        .getElementById("adh-row-" + left.current.id)
+        ?.focus({ preventScroll: true });
+      window.scrollTo({ top: left.current.scroll });
+      left.current = null;
+    }
+  }, [openId]);
   const key = countsKey(userId);
   // Read after mounting (localStorage is not there on the server), and again
   // when the day turns or the account changes.
@@ -53,6 +64,28 @@ export default function AdhkarPage({
       // Private mode or full storage: the count still works until reload.
     }
   }
+  if (open)
+    return (
+      <ZikrView
+        key={open.id}
+        dhikr={open}
+        count={counts[open.id] ?? 0}
+        gender={settings.gender}
+        go={go}
+        back={() => setOpenId(null)}
+        tap={() => {
+          const next = countUp(counts, open);
+          if (next === counts) return;
+          // A light tick on phones that can, a longer one when done.
+          const n = next[open.id];
+          navigator.vibrate?.(
+            open.repeat && n >= open.repeat ? [18, 60, 28] : 10,
+          );
+          change(next);
+        }}
+        reset={() => change(resetCount(counts, open.id))}
+      />
+    );
   const offered = occasionsWith(entries, kind);
   // A filter left over from the other kind shows everything instead.
   const shown = occasion && offered.includes(occasion) ? occasion : null;
@@ -93,22 +126,14 @@ export default function AdhkarPage({
       {list.length ? (
         <ul className="adh-list">
           {list.map((d) => (
-            <Entry
+            <Row
               key={d.id}
               dhikr={d}
               count={counts[d.id] ?? 0}
-              gender={settings.gender}
-              tap={() => {
-                const next = countUp(counts, d);
-                if (next === counts) return;
-                // A light tick on phones that can, a longer one when done.
-                const n = next[d.id];
-                navigator.vibrate?.(
-                  d.repeat && n >= d.repeat ? [18, 60, 28] : 10,
-                );
-                change(next);
+              open={() => {
+                left.current = { id: d.id, scroll: window.scrollY };
+                setOpenId(d.id);
               }}
-              reset={() => change(resetCount(counts, d.id))}
             />
           ))}
         </ul>
@@ -122,182 +147,35 @@ export default function AdhkarPage({
   );
 }
 
-function Entry({
+// One entry in the list: its title, how it begins, and today's count.
+function Row({
   dhikr: d,
   count,
-  gender,
-  tap,
-  reset,
+  open,
 }: {
   dhikr: Dhikr;
   count: number;
-  gender?: Gender;
-  tap: () => void;
-  reset: () => void;
+  open: () => void;
 }) {
-  // Every zikr counts; a dua counts only if it says how many times.
-  const counted = d.kind === "zikr" || !!d.repeat;
   const done = !!d.repeat && count >= d.repeat;
-  const [about, setAbout] = useState(false);
-  // What the ⓘ button holds; the card itself shows only what is recited.
-  const details =
-    !!d.opening?.transliteration ||
-    !!d.transliteration ||
-    !!d.translation ||
-    !!d.note ||
-    !!d.source;
   return (
-    <li className="adh-card">
-      <div className="adh-card-head">
-        <h2>{d.title}</h2>
-        {d.repeat && !counted && <span className="adh-times">{d.repeat}×</span>}
-        {details && (
-          <button
-            className="adh-about"
-            onClick={() => setAbout(true)}
-            aria-label={`About ${d.title}`}
-          >
-            <Info size={18} aria-hidden="true" />
-          </button>
+    <li>
+      <button id={"adh-row-" + d.id} className="adh-row" onClick={open}>
+        <span className="adh-row-text">
+          <span className="adh-row-title">{d.title}</span>
+          <span className="adh-row-arabic" lang="ar" dir="rtl">
+            {d.arabic}
+          </span>
+        </span>
+        {isCounted(d) && (d.repeat || count > 0) && (
+          <span className={"adh-row-count" + (done ? " done" : "")}>
+            {done && <Check size={14} aria-hidden="true" />}
+            {count}
+            {d.repeat ? ` / ${d.repeat}` : ""}
+          </span>
         )}
-      </div>
-      {/* Said once: shown until the first count, then it steps aside. */}
-      <AnimatePresence initial={false}>
-        {d.opening && count === 0 && (
-          <motion.p
-            className="adh-opening"
-            lang="ar"
-            dir="rtl"
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.4, ease: "easeOut" }}
-          >
-            {d.opening.arabic}
-          </motion.p>
-        )}
-      </AnimatePresence>
-      <p className="adh-arabic" lang="ar" dir="rtl">
-        {d.arabic}
-      </p>
-      {typeof document !== "undefined" &&
-        createPortal(
-          <AnimatePresence>
-            {about && (
-              <Sheet title={d.title} close={() => setAbout(false)}>
-                <div className="adh-details">
-                  {d.opening && (
-                    <section>
-                      <h3>Once, before you begin</h3>
-                      <p className="adh-arabic small" lang="ar" dir="rtl">
-                        {d.opening.arabic}
-                      </p>
-                      {d.opening.transliteration && (
-                        <p className="adh-translit">
-                          {d.opening.transliteration}
-                        </p>
-                      )}
-                    </section>
-                  )}
-                  <section>
-                    <h3>{d.repeat ? `Then ${d.repeat} times` : "Recite"}</h3>
-                    <p className="adh-arabic small" lang="ar" dir="rtl">
-                      {d.arabic}
-                    </p>
-                    {d.transliteration && (
-                      <p className="adh-translit">{d.transliteration}</p>
-                    )}
-                    {d.translation && (
-                      <p className="adh-translation">{d.translation}</p>
-                    )}
-                  </section>
-                  {d.note && <Note text={d.note} />}
-                  {d.source && <p className="adh-source">Source: {d.source}</p>}
-                </div>
-              </Sheet>
-            )}
-          </AnimatePresence>,
-          document.body,
-        )}
-      {counted && d.repeat && (
-        <Purify count={count} repeat={d.repeat} gender={gender} tap={tap} />
-      )}
-      {counted && (
-        <div className="adh-counter">
-          <button
-            className={"adh-count" + (done ? " done" : "")}
-            onClick={tap}
-            disabled={done}
-            aria-label={
-              `Count ${d.title}: ${count}` +
-              (d.repeat ? ` of ${d.repeat}` : "") +
-              (done ? ", done" : "")
-            }
-          >
-            {done && <Check size={18} aria-hidden="true" />}
-            <span>
-              {count}
-              {d.repeat ? <small> / {d.repeat}</small> : null}
-            </span>
-          </button>
-          {count > 0 && (
-            <button
-              className="adh-reset"
-              onClick={reset}
-              aria-label={`Start ${d.title} again`}
-            >
-              <RotateCcw size={16} aria-hidden="true" />
-            </button>
-          )}
-        </div>
-      )}
+        <ChevronRight size={18} aria-hidden="true" />
+      </button>
     </li>
   );
-}
-
-// A note's lines; those that start with "- " become a list.
-function Note({ text }: { text: string }) {
-  const blocks: (string | string[])[] = [];
-  for (const line of text.split("\n")) {
-    const item = line.startsWith("- ") ? line.slice(2) : null;
-    const last = blocks[blocks.length - 1];
-    if (item === null) blocks.push(line);
-    else if (Array.isArray(last)) last.push(item);
-    else blocks.push([item]);
-  }
-  return (
-    <div className="adh-note">
-      {blocks.map((b, i) =>
-        Array.isArray(b) ? (
-          <ul key={i}>
-            {b.map((item, j) => (
-              <li key={j}>
-                <Salawat text={item} />
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p key={i}>
-            <Salawat text={b} />
-          </p>
-        ),
-      )}
-    </div>
-  );
-}
-
-// ﷺ is one tall glyph in most fonts; set it in Amiri at the line's height so
-// it does not run into the lines around it.
-function Salawat({ text }: { text: string }) {
-  const parts = text.split("ﷺ");
-  return parts.map((part, i) => (
-    <span key={i}>
-      {part}
-      {i < parts.length - 1 && (
-        <span className="adh-salawat" aria-label="peace be upon him">
-          ﷺ
-        </span>
-      )}
-    </span>
-  ));
 }

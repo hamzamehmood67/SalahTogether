@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { fixDate, mockSupabase } from "./supabase-fixture";
+import { fixDate, mockSupabase, reload } from "./supabase-fixture";
 
 test.beforeEach(async ({ page }) => {
   await fixDate(page, new Date("2026-09-29T11:50:00Z"));
@@ -32,7 +32,10 @@ test("a zikr counts to its repeat, keeps the day's count and starts again", asyn
   await mockSupabase(page);
   await page.goto("/");
   await page.getByRole("button", { name: "Zikr & Duas" }).click();
-  // The card shows only what is recited; the rest is behind ⓘ.
+  const row = page.getByRole("button", { name: /^Daily Zikr/ });
+  await expect(row).toContainText("0 / 10");
+  await row.click();
+  // The page shows only what is recited; the rest is behind ⓘ.
   const virtue = page.getByText("Allah appoints seventy thousand angels");
   await expect(virtue).toBeHidden();
   await page.getByRole("button", { name: "About Daily Zikr" }).click();
@@ -44,17 +47,54 @@ test("a zikr counts to its repeat, keeps the day's count and starts again", asyn
   await expect(bismillah).toBeVisible();
   const count = page.getByRole("button", { name: /^Count Daily Zikr/ });
   await expect(count).toHaveAccessibleName("Count Daily Zikr: 0 of 10");
+  // Nothing moves under the thumb after the first count.
+  const before = await count.boundingBox();
   await count.click();
   await expect(bismillah).toBeHidden();
+  expect(await count.boundingBox()).toEqual(before);
+  await expect(page.locator(".adh-purify-burst")).toHaveCount(1);
   for (let i = 1; i < 10; i++) await count.click();
   await expect(count).toHaveAccessibleName("Count Daily Zikr: 10 of 10, done");
   await expect(count).toBeDisabled();
   // The day's count is still there after a reload.
-  await page.reload();
+  await reload(page);
   await page.getByRole("button", { name: "Zikr & Duas" }).click();
+  await expect(row).toContainText("10 / 10");
+  await row.click();
+  // A saved count does not celebrate again.
+  await expect(page.locator(".adh-purify.done")).toBeVisible();
+  await expect(page.locator(".adh-purify-burst")).toHaveCount(0);
   await expect(count).toHaveAccessibleName("Count Daily Zikr: 10 of 10, done");
   await page.getByRole("button", { name: "Start Daily Zikr again" }).click();
   await expect(count).toHaveAccessibleName("Count Daily Zikr: 0 of 10");
+});
+
+test("back closes the details, then the zikr, then returns to Today", async ({
+  page,
+}) => {
+  await mockSupabase(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Zikr & Duas" }).click();
+  const row = page.getByRole("button", { name: /^Daily Zikr/ });
+  await row.click();
+  await depth(page).toBe(2);
+  await page.getByRole("button", { name: "About Daily Zikr" }).click();
+  await depth(page).toBe(3);
+  await page.goBack();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Daily Zikr" })).toBeVisible();
+  await page.goBack();
+  await expect(heading(page)).toBeVisible();
+  await expect(row).toBeFocused();
+  // The page's own arrow does the same.
+  await row.click();
+  await depth(page).toBe(2);
+  await page.getByRole("button", { name: "Back to Zikr & Duas" }).click();
+  await expect(heading(page)).toBeVisible();
+  await depth(page).toBe(1);
+  await page.goBack();
+  await expect(heading(page)).toHaveCount(0);
+  await depth(page).toBe(0);
 });
 
 test("Duas say so while there are none", async ({ page }) => {

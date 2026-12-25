@@ -149,6 +149,20 @@ export function countUp(counts: Counts, d: Dhikr): Counts {
   if (d.repeat && n >= d.repeat) return counts;
   return { ...counts, [d.id]: n + 1 };
 }
+// Every zikr counts; a dua counts only if it says how many times.
+export const isCounted = (d: Dhikr) => d.kind === "zikr" || !!d.repeat;
+// How much of each haze patch is left, 1 to 0. They clear one after another,
+// evenly over the repeats, so every count shows whether there are 3 or 100.
+export function hazeLeft(
+  count: number,
+  repeat: number,
+  patches: number,
+): number[] {
+  const cleared = Math.min(1, count / repeat) * patches;
+  return Array.from({ length: patches }, (_, i) =>
+    Math.min(1, Math.max(0, i + 1 - cleared)),
+  );
+}
 export function resetCount(counts: Counts, id: string): Counts {
   const rest = { ...counts };
   delete rest[id];
