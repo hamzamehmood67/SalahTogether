@@ -4,6 +4,7 @@ import {
   checkAdhkar,
   countUp,
   entriesFor,
+  hazeLeft,
   occasionsWith,
   readCounts,
   resetCount,
@@ -120,5 +121,23 @@ describe("the daily counter", () => {
   });
   it("resets one entry", () => {
     expect(resetCount({ a: 2, b: 1 }, "a")).toEqual({ b: 1 });
+  });
+});
+
+describe("the haze", () => {
+  const total = (count: number, repeat: number) =>
+    hazeLeft(count, repeat, 12).reduce((sum, left) => sum + left, 0);
+  it("covers everything at first and nothing once done", () => {
+    for (const repeat of [1, 3, 10, 33, 100]) {
+      expect(total(0, repeat)).toBe(12);
+      expect(total(repeat, repeat)).toBe(0);
+    }
+  });
+  it("clears the same share with every count", () => {
+    for (const repeat of [3, 33, 100])
+      for (let n = 1; n <= repeat; n++)
+        expect(total(n - 1, repeat) - total(n, repeat)).toBeCloseTo(
+          12 / repeat,
+        );
   });
 });
