@@ -2,7 +2,9 @@
 // Zikr & Duas: remembrance through the day, by occasion. Text is in
 // src/lib/adhkar.ts; a zikr's count for the day stays on this device.
 import { useEffect, useState } from "react";
-import { Check, RotateCcw } from "lucide-react";
+import { createPortal } from "react-dom";
+import { AnimatePresence, motion } from "motion/react";
+import { Check, Info, RotateCcw } from "lucide-react";
 import {
   ADHKAR,
   KINDS,
@@ -19,7 +21,10 @@ import {
   type DhikrKind,
   type Occasion,
 } from "@/lib/adhkar";
+import type { Gender } from "@/lib/domain";
 import type { PageProps } from "../pages";
+import { Sheet } from "../ui";
+import { Purify } from "./purify";
 import { PageFrame } from "../tab-bar";
 
 export default function AdhkarPage({
@@ -27,7 +32,10 @@ export default function AdhkarPage({
   today,
   go,
   entries = ADHKAR,
-}: Pick<PageProps, "userId" | "today" | "go"> & { entries?: Dhikr[] }) {
+  settings,
+}: Pick<PageProps, "userId" | "today" | "go" | "settings"> & {
+  entries?: Dhikr[];
+}) {
   const [kind, setKind] = useState<DhikrKind>("zikr");
   const [occasion, setOccasion] = useState<Occasion | null>(null);
   const [counts, setCounts] = useState<Counts>({});
@@ -89,7 +97,17 @@ export default function AdhkarPage({
               key={d.id}
               dhikr={d}
               count={counts[d.id] ?? 0}
-              tap={() => change(countUp(counts, d))}
+              gender={settings.gender}
+              tap={() => {
+                const next = countUp(counts, d);
+                if (next === counts) return;
+                // A light tick on phones that can, a longer one when done.
+                const n = next[d.id];
+                navigator.vibrate?.(
+                  d.repeat && n >= d.repeat ? [18, 60, 28] : 10,
+                );
+                change(next);
+              }}
               reset={() => change(resetCount(counts, d.id))}
             />
           ))}
@@ -107,33 +125,102 @@ export default function AdhkarPage({
 function Entry({
   dhikr: d,
   count,
+  gender,
   tap,
   reset,
 }: {
   dhikr: Dhikr;
   count: number;
+  gender?: Gender;
   tap: () => void;
   reset: () => void;
 }) {
   // Every zikr counts; a dua counts only if it says how many times.
   const counted = d.kind === "zikr" || !!d.repeat;
   const done = !!d.repeat && count >= d.repeat;
+  const [about, setAbout] = useState(false);
+  // What the ⓘ button holds; the card itself shows only what is recited.
+  const details =
+    !!d.opening?.transliteration ||
+    !!d.transliteration ||
+    !!d.translation ||
+    !!d.note ||
+    !!d.source;
   return (
     <li className="adh-card">
-      <h2>{d.title}</h2>
+      <div className="adh-card-head">
+        <h2>{d.title}</h2>
+        {d.repeat && !counted && <span className="adh-times">{d.repeat}×</span>}
+        {details && (
+          <button
+            className="adh-about"
+            onClick={() => setAbout(true)}
+            aria-label={`About ${d.title}`}
+          >
+            <Info size={18} aria-hidden="true" />
+          </button>
+        )}
+      </div>
+      {/* Said once: shown until the first count, then it steps aside. */}
+      <AnimatePresence initial={false}>
+        {d.opening && count === 0 && (
+          <motion.p
+            className="adh-opening"
+            lang="ar"
+            dir="rtl"
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.4, ease: "easeOut" }}
+          >
+            {d.opening.arabic}
+          </motion.p>
+        )}
+      </AnimatePresence>
       <p className="adh-arabic" lang="ar" dir="rtl">
         {d.arabic}
       </p>
-      {d.transliteration && <p className="adh-translit">{d.transliteration}</p>}
-      {d.translation && <p className="adh-translation">{d.translation}</p>}
-      {d.note && <Note text={d.note} />}
-      {(d.source || (d.repeat && !counted)) && (
-        <div className="adh-foot">
-          <span className="adh-source">{d.source}</span>
-          {d.repeat && !counted && (
-            <span className="adh-times">{d.repeat}×</span>
-          )}
-        </div>
+      {typeof document !== "undefined" &&
+        createPortal(
+          <AnimatePresence>
+            {about && (
+              <Sheet title={d.title} close={() => setAbout(false)}>
+                <div className="adh-details">
+                  {d.opening && (
+                    <section>
+                      <h3>Once, before you begin</h3>
+                      <p className="adh-arabic small" lang="ar" dir="rtl">
+                        {d.opening.arabic}
+                      </p>
+                      {d.opening.transliteration && (
+                        <p className="adh-translit">
+                          {d.opening.transliteration}
+                        </p>
+                      )}
+                    </section>
+                  )}
+                  <section>
+                    <h3>{d.repeat ? `Then ${d.repeat} times` : "Recite"}</h3>
+                    <p className="adh-arabic small" lang="ar" dir="rtl">
+                      {d.arabic}
+                    </p>
+                    {d.transliteration && (
+                      <p className="adh-translit">{d.transliteration}</p>
+                    )}
+                    {d.translation && (
+                      <p className="adh-translation">{d.translation}</p>
+                    )}
+                  </section>
+                  {d.note && <Note text={d.note} />}
+                  {d.source && <p className="adh-source">Source: {d.source}</p>}
+                </div>
+              </Sheet>
+            )}
+          </AnimatePresence>,
+          document.body,
+        )}
+      {counted && d.repeat && (
+        <Purify count={count} repeat={d.repeat} gender={gender} tap={tap} />
       )}
       {counted && (
         <div className="adh-counter">

@@ -98,9 +98,10 @@
 }
 .adh-arabic {
   font-family: Amiri, serif;
-  font-size: 26px;
+  font-size: 28px;
   line-height: 1.9;
-  text-align: right;
+  text-align: center;
+  text-wrap: balance;
   color: var(--cream);
 }
 .adh-translit {
@@ -142,6 +143,73 @@
 }
 .adh-note li::marker {
   color: var(--mint);
+}
+.adh-card-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+}
+.adh-card-head h2 {
+  flex: 1;
+}
+.adh-about {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -6px -10px -6px 0;
+  border-radius: 50%;
+  color: var(--muted);
+}
+.adh-about:hover {
+  color: var(--cream);
+  background: rgba(255, 255, 255, 0.07);
+}
+.adh-opening {
+  overflow: hidden;
+  font-family: Amiri, serif;
+  font-size: 19px;
+  line-height: 1.7;
+  text-align: center;
+  color: var(--gold);
+}
+.adh-arabic.small {
+  font-size: 22px;
+}
+/* The ⓘ sheet. */
+.adh-details {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.adh-details section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.adh-details h3 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.adh-details p {
+  margin: 0;
+}
+.adh-details .adh-note ul {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding-left: 18px;
+  list-style: disc;
+}
+.adh-details .adh-source {
+  font-size: 13px;
+  color: var(--muted);
 }
 .adh-foot {
   display: flex;
@@ -237,5 +305,161 @@
 @media (prefers-reduced-motion: reduce) {
   .adh-count {
     transition: none;
+  }
+}
+
+/* The zikr's picture (purify.tsx): --p goes 0 → 1 as the count fills. */
+.adh-purify {
+  position: relative;
+  display: grid;
+  place-items: center;
+  align-self: center;
+  width: min(100%, 240px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  margin: -18px 0 -10px;
+  perspective: 600px;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  cursor: pointer;
+}
+.adh-purify:disabled {
+  cursor: default;
+}
+.adh-purify-glow {
+  position: absolute;
+  inset: 4%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 224, 150, calc(0.1 + var(--p) * 0.55)) 0%,
+    rgba(124, 242, 198, calc(var(--p) * 0.22)) 45%,
+    transparent 70%
+  );
+  transform: scale(calc(0.75 + var(--p) * 0.3));
+  transition:
+    transform 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.3),
+    background 0.6s;
+}
+.adh-purify-rays {
+  position: absolute;
+  inset: -6%;
+  border-radius: 50%;
+  background: repeating-conic-gradient(
+    rgba(255, 224, 150, 0.16) 0deg 6deg,
+    transparent 6deg 22deg
+  );
+  mask: radial-gradient(circle, #000 30%, transparent 68%);
+  opacity: calc(max(0, var(--p) - 0.5) * 2);
+  animation: adh-spin 26s linear infinite;
+  transition: opacity 0.8s;
+}
+.adh-purify-figure {
+  position: relative;
+  width: 62%;
+  aspect-ratio: 1;
+  transform-style: preserve-3d;
+}
+.adh-purify-art {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: center / cover no-repeat;
+  box-shadow:
+    0 18px 30px -12px rgba(0, 0, 0, 0.7),
+    0 0 calc(var(--p) * 46px) rgba(255, 214, 120, calc(var(--p) * 0.7));
+  filter: grayscale(calc(1 - var(--p))) brightness(calc(0.55 + var(--p) * 0.5))
+    saturate(calc(0.6 + var(--p) * 0.6));
+  transition:
+    filter 0.7s,
+    box-shadow 0.7s;
+}
+/* The haze: soft dark patches clipped to the character's circle. */
+.adh-purify-haze {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  overflow: hidden;
+}
+.adh-purify-patch {
+  position: absolute;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(40, 36, 60, 0.92) 0%,
+    rgba(40, 36, 60, 0.6) 45%,
+    transparent 72%
+  );
+  filter: blur(3px);
+}
+.adh-purify-burst {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.adh-purify-ripple {
+  position: absolute;
+  width: 62%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 224, 150, 0.8);
+  animation: adh-ripple 0.8s ease-out forwards;
+}
+.adh-purify-spark {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #fff3c9;
+  box-shadow:
+    0 0 8px 2px rgba(255, 214, 120, 0.9),
+    0 0 2px #fff;
+}
+.adh-purify-spark:nth-child(3n) {
+  width: 5px;
+  height: 5px;
+  background: #c9fff0;
+  box-shadow: 0 0 8px 2px rgba(124, 242, 198, 0.8);
+}
+.adh-purify-halo {
+  position: absolute;
+  width: 74%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 224, 150, 0.55);
+  box-shadow:
+    0 0 24px rgba(255, 214, 120, 0.45),
+    inset 0 0 24px rgba(255, 214, 120, 0.3);
+  animation: adh-halo 2.6s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes adh-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+@keyframes adh-ripple {
+  from {
+    scale: 1;
+    opacity: 1;
+  }
+  to {
+    scale: 1.7;
+    opacity: 0;
+  }
+}
+@keyframes adh-halo {
+  50% {
+    scale: 1.05;
+    opacity: 0.7;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .adh-purify-rays,
+  .adh-purify-halo {
+    animation: none;
   }
 }

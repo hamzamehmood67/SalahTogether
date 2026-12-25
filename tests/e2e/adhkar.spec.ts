@@ -32,12 +32,21 @@ test("a zikr counts to its repeat, keeps the day's count and starts again", asyn
   await mockSupabase(page);
   await page.goto("/");
   await page.getByRole("button", { name: "Zikr & Duas" }).click();
-  await expect(
-    page.getByText("Allah appoints seventy thousand angels"),
-  ).toBeVisible();
+  // The card shows only what is recited; the rest is behind ⓘ.
+  const virtue = page.getByText("Allah appoints seventy thousand angels");
+  await expect(virtue).toBeHidden();
+  await page.getByRole("button", { name: "About Daily Zikr" }).click();
+  await expect(virtue).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(virtue).toBeHidden();
+  // Bismillah is said once: it shows until the first count.
+  const bismillah = page.locator(".adh-opening");
+  await expect(bismillah).toBeVisible();
   const count = page.getByRole("button", { name: /^Count Daily Zikr/ });
   await expect(count).toHaveAccessibleName("Count Daily Zikr: 0 of 10");
-  for (let i = 0; i < 10; i++) await count.click();
+  await count.click();
+  await expect(bismillah).toBeHidden();
+  for (let i = 1; i < 10; i++) await count.click();
   await expect(count).toHaveAccessibleName("Count Daily Zikr: 10 of 10, done");
   await expect(count).toBeDisabled();
   // The day's count is still there after a reload.

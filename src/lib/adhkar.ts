@@ -27,6 +27,10 @@ export interface Dhikr {
   // At least one.
   occasions: Occasion[];
   title: string;
+  // Said once before starting, such as Bismillah; shown only until the first
+  // count.
+  opening?: { arabic: string; transliteration?: string };
+  // What is repeated.
   arabic: string;
   transliteration?: string;
   translation?: string;
@@ -47,10 +51,12 @@ export const ADHKAR: Dhikr[] = [
     kind: "zikr",
     occasions: ["anytime"],
     title: "Daily Zikr",
-    arabic:
-      "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ الْعَلِيِّ الْعَظِيمِ",
-    transliteration:
-      "Bismillahir Rahmanir Raheem, La Hawla Wa La Quwwata Illa Billahil Aliyyil Azeem.",
+    opening: {
+      arabic: "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ",
+      transliteration: "Bismillahir Rahmanir Raheem",
+    },
+    arabic: "لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ الْعَلِيِّ الْعَظِيمِ",
+    transliteration: "La Hawla Wa La Quwwata Illa Billahil Aliyyil Azeem.",
     repeat: 10,
     note: [
       "Holy Prophet Muhammad ﷺ said that whoever recites these words ten times every day:",
@@ -100,6 +106,8 @@ export function checkAdhkar(list: Dhikr[]): string[] {
       problems.push(`${at}: an occasion is listed twice.`);
     for (const field of ["title", "arabic"] as const)
       if (!d[field].trim()) problems.push(`${at}: the ${field} is empty.`);
+    if (d.opening && !d.opening.arabic.trim())
+      problems.push(`${at}: the opening's arabic is empty.`);
     for (const field of [
       "transliteration",
       "translation",
