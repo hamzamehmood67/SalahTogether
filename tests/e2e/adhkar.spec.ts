@@ -69,6 +69,30 @@ test("a zikr counts to its repeat, keeps the day's count and starts again", asyn
   await expect(count).toHaveAccessibleName("Count Daily Zikr: 0 of 10");
 });
 
+test("a long passage keeps the counter in reach, with its Urdu behind ⓘ", async ({
+  page,
+}) => {
+  await mockSupabase(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Zikr & Duas" }).click();
+  await page.getByRole("button", { name: "Before sleep" }).click();
+  await expect(page.locator(".adh-row")).toHaveCount(1);
+  await page.getByRole("button", { name: /^Last two ayahs/ }).click();
+  const count = page.getByRole("button", { name: /^Count Last two ayahs/ });
+  await expect(count).toBeInViewport({ ratio: 1 });
+  await page.getByRole("button", { name: /^About Last two ayahs/ }).click();
+  const sheet = page.getByRole("dialog");
+  await expect(
+    sheet.getByRole("heading", { name: "Recite once" }),
+  ).toBeVisible();
+  await expect(sheet.locator(".adh-translation")).toHaveCSS("direction", "rtl");
+  await expect(sheet.getByText(/Sahih al-Bukhari 5009/)).toBeAttached();
+  await page.keyboard.press("Escape");
+  await expect(sheet).toHaveCount(0);
+  await count.click();
+  await expect(count).toHaveAccessibleName(/1 of 1, done$/);
+});
+
 test("back closes the details, then the zikr, then returns to Today", async ({
   page,
 }) => {

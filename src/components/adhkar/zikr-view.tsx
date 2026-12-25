@@ -77,8 +77,12 @@ export function ZikrView({
             {d.opening.arabic}
           </p>
         )}
-        <p className="adh-arabic" lang="ar" dir="rtl">
-          {d.arabic}
+        <p
+          className={"adh-arabic" + (d.arabic.length > 160 ? " long" : "")}
+          lang="ar"
+          dir="rtl"
+        >
+          <Lines text={d.arabic} />
         </p>
         {isCounted(d) && d.repeat && (
           <Purify count={count} repeat={d.repeat} gender={gender} tap={tap} />
@@ -129,6 +133,9 @@ export function ZikrView({
 }
 
 function Details({ dhikr: d }: { dhikr: Dhikr }) {
+  const urdu =
+    d.language === "ur" ? ({ lang: "ur", dir: "rtl" } as const) : undefined;
+  const times = d.repeat === 1 ? "once" : `${d.repeat} times`;
   return (
     <div className="adh-details">
       {d.opening && (
@@ -144,22 +151,38 @@ function Details({ dhikr: d }: { dhikr: Dhikr }) {
       )}
       <section>
         <h3>
-          {d.repeat
-            ? `${d.opening ? "Then " : ""}${d.repeat} ${d.repeat === 1 ? "time" : "times"}`
-            : "Recite"}
+          {d.repeat ? `${d.opening ? "Then" : "Recite"} ${times}` : "Recite"}
         </h3>
         <p className="adh-arabic small" lang="ar" dir="rtl">
-          {d.arabic}
+          <Lines text={d.arabic} />
         </p>
         {d.transliteration && (
           <p className="adh-translit">{d.transliteration}</p>
         )}
-        {d.translation && <p className="adh-translation">{d.translation}</p>}
+        {d.translation && (
+          <p className="adh-translation" {...urdu}>
+            <Lines text={d.translation} />
+          </p>
+        )}
       </section>
-      {d.note && <Note text={d.note} />}
+      {d.note && (
+        <div {...urdu}>
+          <Note text={d.note} />
+        </div>
+      )}
       {d.source && <p className="adh-source">Source: {d.source}</p>}
     </div>
   );
+}
+
+// A text's lines, such as one ayah each, set a little apart. A Qur'anic pause
+// mark stays with the word before it instead of starting the next line.
+function Lines({ text }: { text: string }) {
+  return text.split("\n").map((line, i) => (
+    <span key={i} className="adh-line">
+      {line.replace(/ (?=[\u06D6-\u06DC])/g, "\u00A0")}
+    </span>
+  ));
 }
 
 // A note's lines; those that start with "- " become a list.
