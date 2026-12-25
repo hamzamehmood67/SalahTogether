@@ -238,6 +238,29 @@
   text-align: center;
   color: var(--gold);
 }
+.adh-line {
+  display: block;
+}
+.adh-line + .adh-line {
+  margin-top: 0.6em;
+}
+/* A passage rather than a phrase: smaller. */
+.adh-arabic.long {
+  font-size: 24px;
+  line-height: 2.1;
+}
+/* Urdu: Nastaliq where the device has it (Apple does), else Amiri, which has
+   its letters. Nastaliq slopes, so it needs tall lines. */
+.adh-details :lang(ur) {
+  font-family: "Noto Nastaliq Urdu", Amiri, serif;
+  font-size: 16px;
+  line-height: 2.3;
+}
+.adh-details :lang(ur) .adh-salawat {
+  font-family: Amiri, serif;
+  line-height: 1;
+  vertical-align: 0.25em;
+}
 .adh-opening.said {
   opacity: 0;
   visibility: hidden;

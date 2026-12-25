@@ -30,10 +30,13 @@ export interface Dhikr {
   // Said once before starting, such as Bismillah; shown only until the first
   // count.
   opening?: { arabic: string; transliteration?: string };
-  // What is repeated.
+  // What is repeated. A line break starts a new line, such as the next ayah.
   arabic: string;
   transliteration?: string;
+  // Line breaks are kept.
   translation?: string;
+  // The language of the translation and note, when it is not English.
+  language?: "ur";
   // Where it comes from, e.g. "Sahih al-Bukhari 6306". Left out until the
   // owner supplies it; never filled in from memory.
   source?: string;
@@ -63,6 +66,30 @@ export const ADHKAR: Dhikr[] = [
       "- Becomes free from sins as on the day their mother gave birth to them.",
       "- Is protected from seventy kinds of afflictions.",
       "- Allah appoints seventy thousand angels to seek forgiveness for them.",
+    ].join("\n"),
+  },
+  {
+    id: "baqarah-last-two",
+    kind: "zikr",
+    occasions: ["sleep"],
+    title: "Last two ayahs of Surah al-Baqarah",
+    // 2:285, then 2:286.
+    arabic: [
+      "آمَنَ الرَّسُولُ بِمَا أُنزِلَ إِلَيْهِ مِن رَّبِّهِ وَالْمُؤْمِنُونَ ۚ كُلٌّ آمَنَ بِاللَّهِ وَمَلَائِكَتِهِ وَكُتُبِهِ وَرُسُلِهِ لَا نُفَرِّقُ بَيْنَ أَحَدٍ مِّن رُّسُلِهِ ۚ وَقَالُوا سَمِعْنَا وَأَطَعْنَا ۖ غُفْرَانَكَ رَبَّنَا وَإِلَيْكَ الْمَصِيرُ",
+      "لَا يُكَلِّفُ اللَّهُ نَفْسًا إِلَّا وُسْعَهَا ۚ لَهَا مَا كَسَبَتْ وَعَلَيْهَا مَا اكْتَسَبَتْ ۗ رَبَّنَا لَا تُؤَاخِذْنَا إِن نَّسِينَا أَوْ أَخْطَأْنَا ۚ رَبَّنَا وَلَا تَحْمِلْ عَلَيْنَا إِصْرًا كَمَا حَمَلْتَهُ عَلَى الَّذِينَ مِن قَبْلِنَا ۚ رَبَّنَا وَلَا تُحَمِّلْنَا مَا لَا طَاقَةَ لَنَا بِهِ ۖ وَاعْفُ عَنَّا وَاغْفِرْ لَنَا وَارْحَمْنَا ۚ أَنتَ مَوْلَانَا فَانصُرْنَا عَلَى الْقَوْمِ الْكَافِرِينَ",
+    ].join("\n"),
+    language: "ur",
+    translation: [
+      "رسول ایمان لائے اس چیز پر جو ان کے رب کی طرف سے ان پر نازل کی گئی، اور اہلِ ایمان بھی۔ سب اللہ، اس کے فرشتوں، اس کی کتابوں اور اس کے رسولوں پر ایمان لائے۔ ہم اس کے رسولوں میں سے کسی کے درمیان فرق نہیں کرتے۔ اور انہوں نے کہا: ہم نے سنا اور اطاعت کی۔ اے ہمارے رب! ہم تیری بخشش چاہتے ہیں اور تیری ہی طرف لوٹ کر جانا ہے۔",
+      "اللہ کسی جان پر اس کی طاقت سے بڑھ کر بوجھ نہیں ڈالتا۔ اس نے جو نیکی کمائی، اس کا فائدہ اسی کے لیے ہے، اور جو برائی کمائی، اس کا وبال اسی پر ہے۔ اے ہمارے رب! اگر ہم بھول جائیں یا غلطی کر بیٹھیں تو ہماری گرفت نہ فرما۔ اے ہمارے رب! ہم پر ایسا بھاری بوجھ نہ ڈال جیسا تو نے ہم سے پہلے لوگوں پر ڈالا تھا۔ اے ہمارے رب! ہم پر وہ بوجھ نہ ڈال جس کی ہمیں طاقت نہ ہو۔ ہمیں معاف فرما، ہمیں بخش دے اور ہم پر رحم فرما۔ تو ہی ہمارا مولا ہے، پس کافروں کے مقابلے میں ہماری مدد فرما۔",
+    ].join("\n"),
+    source: "Qur'an 2:285–286. Virtue: Sahih al-Bukhari 5009, Sahih Muslim 808",
+    repeat: 1,
+    note: [
+      "حضرت ابو مسعود انصاریؓ سے روایت ہے کہ نبی کریم ﷺ نے فرمایا:",
+      "’’جو شخص رات کو سورۃ البقرہ کی آخری دو آیات پڑھ لے، وہ اس کے لیے کافی ہو جاتی ہیں۔‘‘",
+      "اسی لیے رات کو سونے سے پہلے ان دونوں آیات کی تلاوت کرنا بہت فضیلت والا عمل ہے۔",
+      "خصوصاً آیت 286 کا آغاز ہمیں اللہ کی رحمت اور عدل کی یاد دلاتا ہے کہ اللہ کسی انسان پر اس کی استطاعت سے زیادہ ذمہ داری نہیں ڈالتا۔",
     ].join("\n"),
   },
 ];
