@@ -10,7 +10,9 @@ import type {
 } from "@/lib/domain";
 import type { Cheers } from "@/lib/use-cheers";
 
-export type Tab = "today" | "circles" | "insights" | "milestones";
+// "adhkar" (Zikr & Duas) is not in the phone tab bar; Today and the desktop
+// sidebar open it.
+export type Tab = "today" | "circles" | "insights" | "milestones" | "adhkar";
 export interface PageProps {
   userId: string | null;
   settings: Settings;

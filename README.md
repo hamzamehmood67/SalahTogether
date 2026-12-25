@@ -131,6 +131,12 @@ Both are computed on the device; nothing new is stored. The **Qibla** button bes
 
 Accounts that have not finished setup keep the database default (Lahore, Karachi, Hanafi) until they choose; that default is shared by `DEFAULT_SETTINGS`, the `profiles.settings` column default and the reminder worker.
 
+## Zikr & Duas
+
+The **Zikr** button beside Qibla on Today (on phones) and **Zikr & Duas** in the desktop sidebar open remembrance by occasion: morning, evening, after salah, before sleep and anytime. Each entry shows its Arabic, then its transliteration, translation and source where given. A zikr has a tap counter (to its repeat count, if it has one); a dua has one only if it says how many times. The day's counts stay on this device (localStorage `saff-adhkar:<user>`) and start again at zero on a new local date; nothing is sent to Supabase. The phone tab bar keeps its four tabs, and the back button returns to Today.
+
+All entries live in `src/lib/adhkar.ts` (`ADHKAR`), supplied by the owner; `tests/adhkar.test.ts` checks them (unique ids, known occasions, no empty text, whole repeat counts). The list ships empty, and the page says the content is on its way. This section is the one place where new Qur'an and hadith text is added; have it reviewed by someone knowledgeable before release.
+
 ## Data and visibility
 
 Authenticated RPCs are the shared interface for web and future Android: `get_dashboard`, `save_settings`, `set_prayer`, `create_circle`, `join_circle`, `leave_circle`, `set_circle_goal`, `set_circle_invites`, `reset_circle_code`, `send_nudge`, `send_cheer`, `get_cheers`, `register_push_subscription`, and `delete_account`. Prayer writes are idempotent by user, local date, and prayer. PostgreSQL owns the data and permissions; the UI derives progress from those records. No client can award itself persisted achievements.
